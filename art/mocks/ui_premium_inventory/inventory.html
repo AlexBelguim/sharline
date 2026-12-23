@@ -1,0 +1,119 @@
+<!doctype html><meta charset="utf-8"><title>SHARD/LINE inventory and loot</title>
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#0c1424;--paper:#f4f0e6;--mid:#c3cad6;--dim:#8892a8;--signal:#ff6a2b}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--paper);font:500 20px/1.4 B;position:relative}
+section{display:none;position:absolute;inset:0}.a{position:absolute}
+.pic{position:absolute;inset:0;background-size:cover;background-position:center}
+.navy{position:absolute;inset:0;background:linear-gradient(180deg,#152447,#0c1630)}
+h1{font:700 104px/.92 BC;letter-spacing:-.01em}h2{font:700 64px/1 BC}
+.mid{color:var(--mid)}
+.back{left:72px;top:52px;font:600 21px/28px B}.back span{color:var(--mid);font-weight:500;margin-left:14px}
+.btn{background:var(--signal);color:#190a02;font:700 38px/76px BC;letter-spacing:.01em;padding:0 46px;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%)}
+.link{font:600 23px/1 B}.link span{color:var(--mid);font-weight:500;margin-left:10px;font-size:20px}
+.go{display:flex;align-items:center;gap:38px}
+.gun{position:relative;display:flex;align-items:center;gap:24px}
+.gun img{object-fit:contain;object-position:left center}
+.gun .t{font:600 36px/1 BC}.gun .w{font-size:19px;color:var(--mid);margin-top:6px}
+.gun.on:before{content:"";position:absolute;left:-30px;top:50%;width:12px;height:44px;margin-top:-22px;background:var(--signal);transform:skewX(-14.5deg)}
+.cap{font-size:19px;color:var(--mid);margin-bottom:8px}.cap b{color:var(--paper);font-weight:600}
+/* one sheet of hairlines instead of a box round every cell */
+.grid{position:relative;background-color:rgba(255,255,255,.035);outline:1px solid rgba(244,240,230,.22);background-image:linear-gradient(90deg,rgba(244,240,230,.13) 1px,transparent 1px),linear-gradient(rgba(244,240,230,.13) 1px,transparent 1px)}
+.it{position:absolute;background:#22335f;display:flex;align-items:center;justify-content:center;border:1px solid rgba(244,240,230,.22)}
+.it img{max-width:84%;max-height:84%;object-fit:contain;width:84%;height:84%}
+.it s{position:absolute;right:6px;bottom:2px;text-decoration:none;font:600 19px/1.2 BC;color:var(--paper);text-shadow:0 1px 3px #0c1424}
+.it.on{outline:3px solid var(--signal);outline-offset:-1px}
+.un{position:absolute;background:repeating-linear-gradient(115deg,rgba(244,240,230,.13) 0 2px,transparent 2px 12px)}
+.row{display:flex}
+.slot{width:62px;height:72px;transform:skewX(-14.5deg);background:rgba(255,255,255,.06);margin-right:8px;display:flex;align-items:center;justify-content:center;position:relative}
+.slot img{transform:skewX(14.5deg);width:46px;height:56px;object-fit:contain}
+.slot i{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--paper)}
+.slot s{position:absolute;right:4px;bottom:2px;transform:skewX(14.5deg);text-decoration:none;font:600 19px/1.2 BC}
+.tube{width:330px;height:26px;transform:skewX(-14.5deg);background:#2a3656;border-left:7px solid var(--paper);border-right:7px solid var(--paper)}
+.tube i{display:block;height:100%;background:linear-gradient(#8fd0ff,#3f8df0)}
+.opts{display:flex;gap:30px;font:600 24px/36px B;color:var(--mid)}.opts b{font-weight:600;color:var(--paper);box-shadow:inset 0 -3px var(--signal)}
+</style><body>
+
+<section id="loot">
+ <div class="pic" style="background-image:url(drawer.jpg)"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(9,16,32,.9) 0,rgba(9,16,32,.8) 34%,rgba(9,16,32,.1) 48%)"></div>
+ <div class="mine"></div>
+ <div class="a" style="left:1240px;top:122px;width:608px">
+  <h1>Drawer 1</h1>
+  <p class="mid" style="font-size:24px;margin-top:14px">Desk in the cold room</p>
+  <div style="margin-top:44px;width:560px"><div class="cap"><b>Searching</b></div><div style="height:3px;background:rgba(244,240,230,.2)"><div style="height:3px;width:58%;background:var(--paper)"></div></div></div>
+  <div id="g_loot" style="margin-top:20px"></div>
+  <h2 style="font-size:44px;margin-top:40px">Red dot sight</h2>
+  <p style="font-size:23px;margin-top:8px;color:#e9ecf1">Fits your Mako and your Hornet.</p>
+ </div>
+ <div class="a go" style="left:1240px;bottom:84px"><div class="btn">Take all</div><div class="link">Close<span>Esc</span></div></div>
+</section>
+
+<section id="bag">
+ <div class="pic" style="background-image:url(room.jpg)"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(9,16,32,.86) 0,rgba(9,16,32,.66) 40%,rgba(9,16,32,.25) 60%)"></div>
+ <div class="mine"></div>
+ <div class="a" style="left:1240px;top:200px;width:608px">
+  <img src="../../../game/assets/ui/items/trauma_kit.png" style="width:330px;height:230px;object-fit:contain;object-position:left">
+  <h1 style="font-size:88px;margin-top:20px">Trauma kit</h1>
+  <p style="font-size:24px;margin-top:16px;color:#e9ecf1">Heals every part of you. It takes a while, so get into cover first.</p>
+  <div style="display:flex;gap:40px;margin-top:34px"><div class="link">Put on the heal ring</div><div class="link">Drop</div></div>
+ </div>
+ <div class="a go" style="left:1240px;bottom:84px"><div class="link">Close<span>Esc</span></div></div>
+</section>
+
+<section id="loadout">
+ <div class="pic" style="background-image:url(../ui_premium/casual.jpg);filter:saturate(.8) brightness(.72);left:330px;right:-330px"></div>
+ <div class="a" style="inset:0;background:linear-gradient(270deg,rgba(9,16,32,.93) 0,rgba(9,16,32,.86) 34%,rgba(9,16,32,0) 50%)"></div>
+ <div class="navy" style="clip-path:polygon(0 0,940px 0,660px 100%,0 100%)"></div>
+ <div class="a" style="inset:0;background:var(--ink);clip-path:polygon(940px 0,948px 0,668px 100%,660px 100%)"></div>
+ <div class="a back">Back<span>Esc</span></div>
+ <h1 class="a" style="left:72px;top:122px">Inventory</h1>
+ <p class="a mid" style="left:72px;top:228px;font-size:24px">Team deathmatch, 2 of 8 points used</p>
+ <div class="a" style="left:72px;top:292px">
+  <div class="gun on" style="height:128px"><img src="../../../game/assets/ui/inventory/guns/ar7_mako.png" style="width:270px;height:104px"><div><div class="t">Mako</div><div class="w">Rifle, red dot</div><div class="link" style="font-size:20px;margin-top:10px">Change its parts</div></div></div>
+  <div class="gun" style="height:112px"><img src="../../../game/assets/ui/inventory/guns/fp57_wren.png" style="width:270px;height:88px"><div><div class="t">Wren</div><div class="w">Sidearm, standard parts</div></div></div>
+ </div>
+ <div class="a" style="left:72px;top:574px"><div class="cap">Shield</div><div class="opts"><span>None</span><span>I</span><b>II</b><span>III</span><span>IV</span></div><div class="cap" style="margin-top:8px">2 points, light, vials refill it</div></div>
+ <div class="a" style="left:72px;top:704px"><div class="cap">Ammo in all six magazines</div><div class="opts"><b>Standard</b><span>Piercing</span><span>Tearing</span></div></div>
+ <div class="a" style="left:72px;top:812px"><div class="cap">The mode gives you two smokes, a grenade, two knives and a trauma kit</div></div>
+ <div class="a go" style="left:72px;bottom:84px"><div class="btn">Done</div><div class="link">Saved kits</div></div>
+ <div class="a" style="left:1240px;top:122px;width:608px"><h2>Pick your main gun</h2><div id="arm" style="margin-top:30px"></div></div>
+</section>
+
+<template id="mine">
+ <div class="navy" style="clip-path:polygon(0 0,1160px 0,880px 100%,0 100%)"></div>
+ <div class="a" style="inset:0;background:var(--ink);clip-path:polygon(1160px 0,1168px 0,888px 100%,880px 100%)"></div>
+ <h2 class="a" style="left:72px;top:52px">Your gear</h2>
+ <div class="a" style="left:72px;top:142px">
+  <div class="gun on" style="height:112px"><img src="../../../game/assets/ui/inventory/guns/ar7_mako.png" style="width:210px;height:82px"><div><div class="t">Mako</div><div class="w">About half</div></div></div>
+  <div class="gun" style="height:112px"><img src="../../../game/assets/ui/inventory/guns/hx9_hornet.png" style="width:210px;height:92px"><div><div class="t">Hornet</div><div class="w">Nearly full</div></div></div>
+  <div class="gun" style="height:112px"><img src="../../../game/assets/ui/inventory/guns/fp57_wren.png" style="width:210px;height:84px"><div><div class="t">Wren</div><div class="w">Full</div></div></div>
+ </div>
+ <div class="a" style="left:72px;top:504px"><div class="cap">Shield <b>II</b></div><div class="tube"><i style="width:80%"></i></div></div>
+ <div class="a" style="left:78px;top:586px"><div class="cap" style="margin-left:-6px">Patrol rig <b>Magazines</b></div><div class="row" id="mags"></div></div>
+ <div class="a" style="left:78px;top:716px"><div class="cap" style="margin-left:-6px"><b>Heal ring</b> B</div><div class="row" id="heal"></div></div>
+ <div class="a" style="left:78px;top:846px"><div class="cap" style="margin-left:-6px"><b>Throw ring</b> 4</div><div class="row" id="thr"></div></div>
+ <div class="a" style="left:520px;top:142px;display:flex;flex-direction:column;gap:34px"><div><div class="cap"><b>Daypack</b></div><div id="g_bag"></div></div>
+ <div style="display:flex;gap:48px"><div><div class="cap"><b>Rig pouch</b></div><div id="g_rig"></div></div><div><div class="cap"><b>Safe pocket</b></div><div id="g_link"></div></div></div>
+ <div><div class="cap"><b>Inside the frame</b></div><div id="g_bay"></div></div>
+ <p class="mid" style="width:340px;font-size:19px">If you go down, only the safe pocket comes home.</p></div>
+ <div class="a mid" style="left:72px;bottom:52px;font-size:19px">Drag to move, R turns it, Shift and click moves it across, drag it out to drop it</div>
+</template>
+<script>
+const I='../../../game/assets/ui/items/';
+document.querySelectorAll('.mine').forEach(m=>m.append(document.getElementById('mine').content.cloneNode(true)));
+function grid(sel,w,h,c,items,un){document.querySelectorAll(sel).forEach(g=>{g.className='grid';g.style.cssText+=`;width:${w*c}px;height:${h*c}px;background-size:${c}px ${c}px`;
+ g.innerHTML=(un||[]).map(([x,y])=>`<div class="un" style="left:${x*c}px;top:${y*c}px;width:${c}px;height:${c}px"></div>`).join('')+items.map(([n,x,y,a,b,t,on])=>`<div class="it${on?' on':''}" style="left:${x*c}px;top:${y*c}px;width:${a*c}px;height:${b*c}px"><img src="${I+n}.png">${t?`<s>${t}</s>`:''}</div>`).join('')})}
+grid('#g_bag',5,4,56,[['material_machine_part',0,0,2,1,'×2'],['material_scrap',2,0,1,1,'×7'],['key_fob',3,0,1,1],['trauma_kit',0,1,2,1,'',location.hash=='#bag'],['mag_45',4,0,1,2],['vial_2',2,1,1,1,'×2'],['supp_556',0,2,2,1]]);
+grid('#g_rig',2,2,56,[['throw_smoke',0,0,1,1,'×2']]);grid('#g_link',1,2,56,[['vial_3',0,0,1,1]]);grid('#g_bay',4,1,56,[['gauze',0,0,1,1,'×3'],['grip_t2',1,0,1,1]]);
+grid('#g_loot',4,2,140,[['optic_reddot',0,0,1,1,'',1],['material_scrap',1,0,1,1,'×4'],['vial_2',2,0,1,1]],[[3,0],[0,1],[1,1],[2,1],[3,1]]);
+const slots=(s,a)=>document.querySelectorAll(s).forEach(r=>r.innerHTML=a.map(([n,f,t])=>`<div class="slot">${n?`<img src="${I+n}.png">`:''}${f?`<i style="right:${100-f}%"></i>`:''}${t?`<s>${t}</s>`:''}</div>`).join(''));
+slots('#mags',[['mag_30',100],['mag_30',100],['mag_30',50],['hornet_mag_30',75]]);slots('#heal',[['vial_2',0,'2'],['field_dressing',0,'1'],['gauze',0,'3'],[]]);slots('#thr',[['throw_grenade',0,'1'],['throw_smoke',0,'2'],[]]);
+document.getElementById('arm').innerHTML=[['ar7_mako','Mako','Rifle for every range',1],['hx9_hornet','Hornet','Fast and close'],['dm4_heron','Heron','Marksman rifle'],['bk12_bison','Bison','Shotgun'],['wr8_walrus','Walrus','Heavy shotgun'],['lf3_lanternfish','Lanternfish','Energy rifle'],['vk50_warden','Warden','Sniper rifle']].map(([i,n,w,o])=>`<div class="gun${o?' on':''}" style="height:104px"><img src="../../../game/assets/ui/inventory/guns/${i}.png" style="width:270px;height:78px"><div><div class="t">${n}</div><div class="w">${w}</div></div></div>`).join('');
+document.getElementById(location.hash.slice(1)||'loot').style.display='block';
+</script>
