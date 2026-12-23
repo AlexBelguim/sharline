@@ -40,3 +40,5 @@ Hands: front hand under the rest (smg_a, smg_c, rifle), round the claw (smg_b), 
 (sniper, sniper_b), on the pump (shotgun).
 Not painted yet. Watch for: the generator closing the gap above smg_a's free grip, turning a toothed wheel into a glowing ring,
 and pulling the rifle or shotgun towards a gun that exists.
+
+Proportions (Alex, 2026-12-23: "Why so stumpy"): smg_c, heavy_b and sniper_b are drawn through `Long`, which lengthens the front and flattens the body while bolts and holes stay round. Length to height is now about 2.4, 3.1 and 3.4 to 1.

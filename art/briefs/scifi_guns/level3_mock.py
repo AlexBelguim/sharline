@@ -19,6 +19,17 @@ HALF = LIGHT + np.array([0, 0, 1.0]); HALF /= np.linalg.norm(HALF)
 _r = np.random.default_rng(5)
 NOISE = sum(gaussian_filter(_r.standard_normal((HH * SS, W * SS)).astype(np.float32), s) * s for s in (1.2, 5, 18)); NOISE /= NOISE.std()
 E_ = lambda cx, cy, rx, ry, a0, a1, n=24: [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+_arc = E_
+
+
+class Oval(list):
+    """A full circle or oval that remembers its middle, so Long can move it without stretching it."""
+
+
+def E_(cx, cy, rx, ry, a0, a1, n=24):
+    p = _arc(cx, cy, rx, ry, a0, a1, n)
+    if abs(a1 - a0) < 360: return p
+    p = Oval(p); p.at = (cx, cy, rx, ry); return p
 
 
 class Gun:
@@ -545,18 +556,61 @@ def pistol():
     g.save("pistol")
 
 
+class Long(Gun):
+    """A Gun drawn through a stretch: xs and ys are [(from, to), ...]. Outlines and tubes follow it; bolts, lamps and round holes only move and stay round. ky = what radii are multiplied by."""
+    def __init__(s, xs, ys, ky=1.0):
+        super().__init__(); s.xs, s.ys, s.ky, s.deep = xs, ys, ky, 0
+
+    def at(s, p):
+        f = lambda v, m: m[0][1] + v - m[0][0] if v <= m[0][0] else m[-1][1] + v - m[-1][0] if v >= m[-1][0] else float(np.interp(v, [a for a, _b in m], [b for _a, b in m]))
+        return f(p[0], s.xs), f(p[1], s.ys)
+
+    def way(s, pts):
+        if isinstance(pts, Oval): x, y, a, b = pts.at; return E_(*s.at((x, y)), a * s.ky, b * s.ky, 0, 360)
+        return [s.at(p) for p in pts]
+
+
+def _long(name, move):
+    base = getattr(Gun, name)
+    def f(s, *a, **k):
+        if not s.deep:
+            a = list(a); move(s, a)
+            if k.get("holes"): k["holes"] = tuple(s.way(h) for h in k["holes"])
+        s.deep += 1
+        try: return base(s, *a, **k)
+        finally: s.deep -= 1
+    setattr(Long, name, f)
+
+
+def _m_poly(s, a): a[0] = s.way(a[0])
+def _m_tube(s, a):
+    l0 = math.dist(a[0], a[1]); a[0], a[1] = s.at(a[0]), s.at(a[1])
+    if isinstance(a[2], list): a[2] = [(t, r * s.ky) for t, r in a[2]]
+    else: a[2] *= s.ky; a[3] = max(3, round(a[3] * math.dist(a[0], a[1]) / l0))
+def _m_dot(s, a): a[0], a[1] = s.at((a[0], a[1]))
+def _m_dots(s, a): a[:] = [s.at(p) for p in a]
+def _m_box(s, a): (a[0], a[1]), (a[2], a[3]) = s.at((a[0], a[1])), s.at((a[2], a[3]))
+def _m_guard(s, a): (a[0], a[2]), (a[1], a[3]), a[4] = s.at((a[0], a[2])), s.at((a[1], a[3])), s.at((a[4], a[2]))[0]
+def _m_belt(s, a): q = a[0]; a[0] = lambda t: (*s.at(q(t)[:2]), q(t)[2])
+for _n in ("shell", "plate", "slot", "crease", "line", "seam", "hose"): _long(_n, _m_poly)
+for _n in ("lathe", "spring"): _long(_n, _m_tube)
+for _n, _f in (("bolt", _m_dot), ("lamp", _m_dot), ("bolts", _m_dots), ("pack", _m_box), ("guard", _m_guard), ("belt", _m_belt)): _long(_n, _f)
+
+
 def smg_c():
     """The nearest to the belt gun picture: closed loop, slanted grip strut, tall belt, big side shell, busy stacked front, scope on a wing, long hand rest. All outlines our own."""
-    g = Gun()
+    g = Long([(194, 60), (640, 440), (880, 690), (1236, 1290)], [(60, 150), (200, 262), (676, 668)], 0.86)
     # ---- front: a slim long tube, a fat holed one, a short one with a bare spring, one yoke
     g.pack(820, 268, 1010, 520, 4, 40)
     g.lathe((820, 286), (1236, 286), [(0, 17), (0.62, 16), (0.62, 12), (0.86, 12), (0.86, 18), (0.90, 18), (0.90, 14), (1, 20)], STEEL)
-    g.lathe((820, 356), (1172, 356), [(0, 42), (0.40, 42), (0.40, 36), (0.86, 36), (0.86, 42), (0.93, 42), (1, 36)], GUN)
+    g.lathe((820, 356), (1200, 356), [(0, 42), (0.40, 42), (0.40, 36), (0.89, 36), (0.89, 43), (0.96, 43), (1, 36)], GUN)
     for k, x in enumerate(range(974, 1112, 27)):
         for y in ((340, 372) if k % 2 else (356,)): g.slot(E_(x, y, 8, 8, 0, 360))
     g.lathe((860, 436), (1108, 436), [(0, 9), (1, 9)], STEEL); g.spring((930, 436), (1050, 436), 20, 9); g.lathe((1046, 436), (1118, 436), [(0, 25), (0.4, 25), (0.4, 18), (0.85, 18), (1, 12)], BRASS)
     g.lathe((900, 402), (1086, 402), [(0, 6), (0.7, 6), (0.7, 9), (1, 9)], COPPER)
     g.plate(flow([(1028, 262), (1060, 258), (1078, 286), (1070, 320), (1082, 356), (1072, 396), (1078, 440), (1056, 470), (1030, 460), (1022, 420), (1032, 356), (1020, 300)]), GUN, c=6, gloss=0.3); g.bolts((1050, 284), (1050, 356), (1052, 440), r=6, col=STEEL)
+    g.plate(cut([(1060, 304), (1112, 304), (1156, 330), (1160, 346), (1122, 378), (1064, 398), (1076, 352)], [6, 12, 10, 8, 14, 8, 4]), OFFW, c=7, wear=1.3).crease([(1074, 352), (1120, 346), (1160, 342)]); g.bolts((1084, 324), (1086, 382), r=5)
+    for i in range(2): g.slot(flow([(1104 + 17 * i, 356), (1112 + 17 * i, 354), (1107 + 17 * i, 370), (1099 + 17 * i, 372)]))
     g.hose([(1070, 300), (1112, 316), (1126, 300), (1140, 288)], 5, rib=7)
     # ---- loop: frame, then off-white bars
     h0 = flow([(268, 344), (292, 290), (372, 266), (480, 262), (580, 276), (626, 330), (628, 420), (608, 510), (548, 566), (460, 562), (360, 520), (290, 446)])
@@ -604,7 +658,7 @@ def smg_c():
 
 def heavy_b():
     """Hard industrial metal: bolted blocks, slanted fins, a steel keg of ammo in two straps, one huge muzzle, dark grip and stock in one."""
-    g = Gun()
+    g = Long([(42, 24), (540, 400), (960, 850), (1300, 1322)], [(108, 196), (300, 344), (430, 446), (650, 610)], 0.8)
     # ---- front: huge muzzle, thinner tube under it
     g.lathe((900, 284), (1300, 284), [(0, 46), (0.52, 46), (0.52, 58), (0.60, 58), (0.60, 50), (0.90, 50), (0.90, 60), (1, 60)], GUN, 0.45)
     for x in (1160, 1200, 1240): g.plate(cut([(x, 262), (x + 22, 262), (x + 22, 306), (x, 306)], 6), (15, 16, 19), c=5, sink=True, wear=0)
@@ -649,7 +703,7 @@ def heavy_b():
 
 def sniper_b():
     """Long, straight and hard edged: white plates, a deep dark barrel housing with raised arrows, box sight, truss stock, flat box, two legs."""
-    g = Gun()
+    g = Long([(36, 18), (460, 330), (660, 512), (1316, 1326)], [(100, 232), (260, 336), (400, 432), (656, 612)], 0.72)
     # ---- muzzle, housing with its arrows
     g.lathe((1180, 334), (1236, 334), [(0, 22), (1, 22)], STEEL); g.plate(cut([(1226, 304), (1300, 308), (1316, 320), (1316, 348), (1300, 360), (1226, 364)], 6), COAL, c=8, gloss=0.3)
     for x in (1240, 1272): g.plate(cut([(x + 5, 320), (x + 22, 321), (x + 17, 348), (x, 348)], 4), (13, 14, 16), c=4, sink=True, wear=0)
