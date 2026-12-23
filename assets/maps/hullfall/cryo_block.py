@@ -930,7 +930,7 @@ def panel(m, x, y):
 def salvage(pens):
     """Where the salvagers stopped for the night: their lamps, what they stacked, and what they had no use for."""
     m = pens('salvage')
-    for x, y, a in ((9.0, 3.05, 0), (18.1, 8.9, 180), (11.3, -3.2, 180), (28.7, 8.95, 180)):   # the riggers' cabinets, on the uprights
+    for x, y, a in ((9.0, 8.9, 180), (18.1, 8.9, 180), (11.3, -3.2, 180), (28.7, 8.95, 180)):   # the riggers' cabinets, on the uprights
         cabinet(m, x, y, a)
     lamp(m, 7.2, -1.9, 120, 1.9)
     m.mains([(x, 0, 6.2) for x in (4., 13., 22., 31.)], 20., 2.)

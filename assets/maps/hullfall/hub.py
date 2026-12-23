@@ -582,6 +582,9 @@ def luggage(m, u, v, n=5, spread=.9):
         p = (u+rnd.uniform(-spread, spread), v+rnd.uniform(-spread, spread)*.6)
         c = rnd.choice(['luggage', 'teal', 'coral', 'navy', 'amber', 'olive', 'lilac'])
         flat = rnd.random() < .5
+        if i == 0:                                                          # the one to search is a bag that is there
+            with m.at((p[0], p[1], 0), a):
+                m.holds('luggage', (0, -h if flat else -d/2, d*.6 if flat else h*.6))
         with m.at((p[0], p[1], d/2 if flat else 0), a, 0, 90 if flat else 0):
             m.solid('Pod', (-w/2, -d/2, 0), (w/2, d/2, h)) if i < 2 else None
             m.box((-w/2, -d/2, .03), (w/2, d/2, h), c, 'soft' if i % 2 else 'shell', .05)
@@ -590,7 +593,6 @@ def luggage(m, u, v, n=5, spread=.9):
             m.bar((-.1, 0, h+.05), (.1, 0, h+.05), .03, .025, 'plumb', 'metal')
             for x in (-.1, .1):
                 m.bar((x, 0, h-.01), (x, 0, h+.05), .02, .02, 'plumb', 'metal')
-    m.holds('luggage', (u, v-.3, .4))
 
 
 def plant(m, u, v, z, h=2.4, alive=True, r=1.):

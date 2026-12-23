@@ -26,7 +26,7 @@ Allotments and sheds,900,340
 Water tower,1000,275
 Crashed cargo drone,1085,195
 Survey van,850,330
-Lifeboat that opened,860,185
+Lifeboat that opened,843,205
 Mill bridge,417,109.9
 Upper bridge,239.1,604.6
 Lifeboat that did not,925,120
@@ -50,19 +50,19 @@ Broken footbridge,360,170
 Scaffold under the nose,280,265
 Felled block with a harvester,180,235
 Tree nursery,60,60
-Weigh station,130,-60
+Weigh station,136,-84
 Forest checkpoint,-60,-90
 Old border stone and bunker,-100,50
 Trapper's hut,-100,300
 Bee yard,60,350
 Hanging lifeboat,165,430
 Helicopter pad with no helicopter,-95,430
-Ranger's wrecked truck,120,640
+Ranger's wrecked truck,98,644
 Climbers' camp on the cliff,205,560
 Fish farm,-60,660
 Gauging hut,100,870
 Avalanche gallery,-70,810
-Pump house,320,840
+Pump house,326,850
 Old fire tower,430,810
 Hull plate standing in the trees,360,530
 Breakers' bunkhouse,350,650
@@ -72,7 +72,7 @@ Ropeway head,650,720
 Power hut,600,810
 Graves of scrapped robots,560,560
 Sheep fold,700,860
-Cut-up engine on a trailer,790,710
+Cut-up engine on a trailer,806,712
 Camp behind the berm,480,300
 Seat rows in the mud,528,408
 Hush-day roadblock,1190,470
@@ -84,7 +84,7 @@ Cryo pods in the trees,800,420""".splitlines())]
 for i, (n, x, y) in enumerate(SMALL):                                                                     # nothing stands in the scar but what fell there
     v = np.array((x, y)) - S0; ss, tt = v @ D, v @ N
     if n not in ("Seat rows in the mud", "Scaffold under the nose") and -30 < ss < 850 and abs(tt) < 86: c = S0 + D * ss + N * math.copysign(92, tt); SMALL[i] = (n, float(c[0]), float(c[1]))
-START = [(1225, 60), (-120, -150), (150, -160), (330, -160), (740, -160), (1080, -160), (1225, 215), (1225, 370), (1225, 540), (1225, 790), (960, 905), (620, 905), (350, 905), (20, 905), (-140, 740), (-140, 560), (-140, 370), (-140, 200)]
+START = [(1225, 60), (-120, -150), (150, -160), (330, -160), (740, -160), (1080, -160), (1225, 215), (1225, 370), (1214, 552), (1225, 790), (960, 905), (620, 905), (350, 905), (20, 905), (-140, 740), (-140, 560), (-140, 370), (-140, 200)]
 EXIT = [("A", -70, 250, 1, "Logging mast"), ("B", 1110, 560, 1, "Forest road pad"), ("C", 690, 40, 1, "Mill dish"), ("D", 250, 690, 1, "River pad"), ("1", 800, 850, 0, "Ridge mast: bring a fuel cell"), ("2", 740, 205, 0, "The Listener: wake it"), ("3", 356, 294, 0, "Nose crew pad: no backpack, closes late"), ("4", 985, -72, 0, "Mine lift: needs a key")]
 RIVER = [(160, 920), (200, 800), (240, 600), (290, 420), (335, 290), (410, 130), (455, 0), (505, -180)]
 ROADS = [[(-150, 195), (-30, 170), (180, 110), (400, 115), (500, 85), (620, 60), (760, 100), (880, 200), (950, 330), (1010, 400), (1250, 455)], [(1010, 400), (1080, 540), (1125, 700), (1060, 830), (900, 810), (770, 705), (620, 660), (480, 690), (330, 660), (250, 605), (120, 600), (30, 545), (20, 380), (-30, 170)], [(880, 200), (900, 60), (960, -40), (1250, -60)], [(770, 705), (770, 800)], [(120, 600), (120, 720), (180, 790), (320, 830), (480, 690)], [(180, 110), (120, -60), (100, -180)]]
