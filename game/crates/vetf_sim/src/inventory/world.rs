@@ -298,28 +298,39 @@ pub struct LooseItem {
 
 // ---------------------------------------------------------------------------------------------- items from rolls
 
+/// What to grant for a loot item (None: a key, or a part the game does not have).
+fn def_of(item: &LootItem, data: &GameData) -> Option<ItemDef> {
+    Some(match item {
+        LootItem::Heal(id) => ItemDef::Heal(id.clone()),
+        LootItem::Weapon(id) => ItemDef::Gun(id.clone()),
+        LootItem::Tank(g) => ItemDef::Tank(*g),
+        LootItem::Part(id) => match data.attachment(id)?.cat {
+            AttachmentCategory::Mag => ItemDef::Mag(id.clone()),
+            _ => ItemDef::Part(id.clone()),
+        },
+        LootItem::Ammo(class, kind, tier) => ItemDef::Rounds(*class, *kind, *tier),
+        LootItem::Throwable(k) => ItemDef::Throw(*k),
+        LootItem::Rig(id) => ItemDef::Rig(id.clone()),
+        LootItem::Bag(id) => ItemDef::Bag(id.clone()),
+        LootItem::Material(id) => ItemDef::Material(id.clone()),
+        LootItem::Key(_) => return None,
+    })
+}
+
+/// The squares a loot item takes as a roll lays it (a gun on its default parts).
+pub fn loot_size(data: &GameData, item: &LootItem) -> Option<Size> {
+    let grant = Grant { item: def_of(item, data)?, count: 1 };
+    let items = data.inventory.grant_items(&grant, data, &mut UidGen::default());
+    items.first().map(|i| i.size(&data.inventory, data))
+}
+
 /// The items a roll gives: rounds and other stackables in full stacks, guns on their default parts with no magazine,
 /// magazines part-filled, rigs and backpacks empty. Keys are left out (the key pick-ups lay them).
 pub fn items_of(rolled: &[Rolled], data: &GameData, uids: &mut UidGen, rng: &mut SplitMix) -> Vec<Item> {
     let inv = &data.inventory;
     let mut out = Vec::new();
     for r in rolled {
-        let def = match &r.item {
-            LootItem::Heal(id) => ItemDef::Heal(id.clone()),
-            LootItem::Weapon(id) => ItemDef::Gun(id.clone()),
-            LootItem::Tank(g) => ItemDef::Tank(*g),
-            LootItem::Part(id) => match data.attachment(id) {
-                Some(a) if a.cat == AttachmentCategory::Mag => ItemDef::Mag(id.clone()),
-                Some(_) => ItemDef::Part(id.clone()),
-                None => continue,
-            },
-            LootItem::Ammo(class, kind, tier) => ItemDef::Rounds(*class, *kind, *tier),
-            LootItem::Throwable(k) => ItemDef::Throw(*k),
-            LootItem::Rig(id) => ItemDef::Rig(id.clone()),
-            LootItem::Bag(id) => ItemDef::Bag(id.clone()),
-            LootItem::Material(id) => ItemDef::Material(id.clone()),
-            LootItem::Key(_) => continue,
-        };
+        let Some(def) = def_of(&r.item, data) else { continue };
         for mut item in inv.grant_items(&Grant { item: def, count: r.count.max(1) as u32 }, data, uids) {
             // A rolled magazine is part-filled (never known exactly: the mag check's estimate).
             if let ItemKind::Mag(m) = &mut item.kind {
@@ -344,6 +355,19 @@ pub fn roll_source(
     luck: f32,
     uids: &mut UidGen,
 ) -> Vec<Item> {
+    roll_source_in(data, source, None, seed, key, luck, uids)
+}
+
+/// [`roll_source`] where only items of at most `fits` squares have room ([`LootSpot::fits`]; boxes only).
+fn roll_source_in(
+    data: &GameData,
+    source: &LootSource,
+    fits: Option<Size>,
+    seed: u64,
+    key: &str,
+    luck: f32,
+    uids: &mut UidGen,
+) -> Vec<Item> {
     let mut rng = LootFile::spot_rng(seed, key);
     let (place, source) = match source {
         LootSource::At { place, source } => (data.loot_place(place), source.as_ref()),
@@ -358,10 +382,14 @@ pub fn roll_source(
         LootSource::Box { kind } => {
             let mut rng = crate::loot::boxes::box_rng(seed, key);
             let slots = data.boxes.draw(kind, seed, key);
-            slots.into_iter().filter_map(|t| data.roll_slot(t, place, luck, &mut rng)).map(|p| p.rolled).collect()
+            slots
+                .into_iter()
+                .filter_map(|t| data.roll_slot_in(t, place, fits, luck, &mut rng))
+                .map(|p| p.rolled)
+                .collect()
         }
         LootSource::Tickets { tickets } => {
-            tickets.iter().filter_map(|t| data.roll_slot(t, place, luck, &mut rng)).map(|p| p.rolled).collect()
+            tickets.iter().filter_map(|t| data.roll_slot_in(t, place, fits, luck, &mut rng)).map(|p| p.rolled).collect()
         }
     };
     items_of(&rolled, data, uids, &mut rng)
@@ -428,9 +456,11 @@ pub fn plan_spot(data: &GameData, spot: &LootSpot, seed: u64, uids: &mut UidGen)
             crate::loot::boxes::BoxKind::Ground if spot.count.is_some() => {
                 let tickets = data.boxes.draw_count(&spot.loot_table, seed, &spot.id, spot.count);
                 let source = LootSource::Tickets { tickets: tickets.into_iter().map(String::from).collect() }.at(place);
-                SpotPlan::Ground { items: roll_source(data, &source, seed, &spot.id, 0.0, uids) }
+                SpotPlan::Ground { items: roll_source_in(data, &source, spot.fits, seed, &spot.id, 0.0, uids) }
             }
-            crate::loot::boxes::BoxKind::Ground => ground(roll_source(data, &source, seed, &spot.id, 0.0, uids)),
+            crate::loot::boxes::BoxKind::Ground => {
+                ground(roll_source_in(data, &source, spot.fits, seed, &spot.id, 0.0, uids))
+            }
             crate::loot::boxes::BoxKind::Container => SpotPlan::Container {
                 name: bt.name.clone(),
                 grid: bt.grid,

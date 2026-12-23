@@ -266,6 +266,10 @@ pub struct LootSpot {
     /// Loose loot: how far round the point the items lie, metres (none: 0.5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spread_m: Option<f64>,
+    /// Loose loot: the largest item that has room here, (width, height) in inventory squares, either way round (none:
+    /// any). A tier with nothing small enough falls to the next lower one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fits: Option<(u8, u8)>,
     /// The container is furniture the map itself draws (a desk's drawers, a rack's units): what F opens in it. The game
     /// then draws no box of its own; `loot_table` or `choices` still say what it holds, `position` is the floor in
     /// front of it and `yaw_deg` the way its front faces.
@@ -315,6 +319,7 @@ impl LootSpot {
             part_empty_chance: None,
             count: None,
             spread_m: None,
+            fits: None,
             fixture: None,
         }
     }

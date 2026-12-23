@@ -283,6 +283,10 @@ fn salvage_gives_no_better_than_its_area() {
         assert!(got[tier + 1..].iter().all(|n| *n == 0), "{kind}: {got:?}");
     }
     for (name, t) in &d.boxes.tickets {
-        assert_eq!(t.types.contains_key(&ItemType::Material), name.starts_with("salvage_"), "{name}");
+        assert_eq!(
+            t.types.contains_key(&ItemType::Material),
+            name.starts_with("salvage_") || name == "open_part",
+            "{name}"
+        );
     }
 }

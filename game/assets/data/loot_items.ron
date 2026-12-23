@@ -157,9 +157,9 @@
         (item: Bag("bag_hauler"), tier: Legendary, value: 5, weight: 1),
         // Ship materials. They lie on their own spots (`salvage_*`), so no box rolls them here
         (item: Material("scrap"), tier: Common, value: 15),
-        (item: Material("machine_part"), tier: Uncommon, value: 110),
-        (item: Material("control_core"), tier: Rare, value: 700),
-        (item: Material("beam_coil"), tier: Epic, value: 2),
+        (item: Material("machine_part"), tier: Uncommon, value: 110, weight: 1),
+        (item: Material("control_core"), tier: Rare, value: 700, weight: 1),
+        (item: Material("beam_coil"), tier: Epic, value: 2, weight: 1),
         // Rounds: the value is a full stack's
         (item: Ammo(smg, Standard, 1), tier: Common, value: 60, weight: 5, count: (20, 45)),
         (item: Ammo(light_assault, Standard, 1), tier: Common, value: 60),
