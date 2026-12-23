@@ -1,4 +1,5 @@
 use super::*;
+use crate::build_mode::LootSpot;
 use crate::data::{AmmoChoice, AmmoKind};
 use crate::inventory::UidGen;
 use crate::inventory::world::{LootSource, SpotPlan, plan_spot, roll_source};
@@ -134,6 +135,53 @@ fn hullfalls_containers_roll() {
             assert!(!items.is_empty(), "{kind}");
             let best = items.iter().filter_map(|i| d.item_tier(i)).max();
             assert!(kind != "pod_sealed" || best >= Some(Rarity::Rare), "{best:?}");
+        }
+    }
+}
+
+/// Bigger things lie openly only where they have room, at any seed; a spot too small for all of them stays empty.
+#[test]
+fn an_open_spot_holds_one_thing_that_fits() {
+    let d = data();
+    let mut uids = UidGen::default();
+    let sizes: &[(u8, u8)] = &[(1, 1), (2, 1), (1, 2), (2, 2), (3, 2), (6, 3)];
+    for kind in ["open_gun", "open_gear", "open_part"] {
+        for &(a, b) in sizes {
+            let mut found = 0;
+            for seed in 0..300 {
+                let mut s = LootSpot::new("spot", [0.0; 3], kind);
+                (s.fits, s.place) = (Some((a, b)), Some("hf_berth_0".into()));
+                let SpotPlan::Ground { items } = plan_spot(&d, &s, seed, &mut uids) else { panic!("{kind}") };
+                assert!(items.len() <= 1);
+                for i in &items {
+                    let (w, h) = i.size(&d.inventory, &d);
+                    assert!((w <= a && h <= b) || (h <= a && w <= b), "{i:?} on {a} x {b}");
+                }
+                found += items.len();
+            }
+            // every type has something of 3 x 2, and nothing of one square
+            let want = match (a, b) {
+                (1, 1) => 0,
+                (3, 2) | (6, 3) => 300,
+                _ => continue,
+            };
+            assert_eq!(found, want, "{kind} {a} x {b}");
+        }
+    }
+}
+
+/// A shelf box's items lie in its small grid without growing it.
+#[test]
+fn a_shelf_box_holds_what_fits_in_it() {
+    let d = data();
+    let mut uids = UidGen::default();
+    for kind in ["shelf_box", "shelf_box_parts", "shelf_box_meds"] {
+        let size = d.boxes.boxes[kind].grid;
+        for seed in 0..500 {
+            let items = roll_source(&d, &LootSource::Box { kind: kind.into() }, seed, "box", 0.0, &mut uids);
+            assert!(!items.is_empty(), "{kind}");
+            let g = crate::inventory::world::pack(size, items, &d);
+            assert_eq!((g.w, g.h), size, "{kind} {seed}");
         }
     }
 }

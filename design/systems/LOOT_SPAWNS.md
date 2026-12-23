@@ -28,6 +28,7 @@ place them by writing the RON. Containers are `design/systems/CONTAINERS.md`'s 3
 | `part_empty_chance` | *new, optional:* 0..1, per compartment (a drawer, a shelf level, a door's space). It is the chance that compartment is empty this match. Without it, the default comes from `loot_boxes.ron` `cabinets.part_empty_chance`. |
 | `count` | *new, optional, loose loot:* `(min, max)` items lying there (default: the box type's own pulls). |
 | `spread_m` | *new, optional, loose loot:* how far the items spread round the point (default 0.5; 0.15-0.25 on a shelf or desk). |
+| `fits` | *new, optional, loose loot:* the largest item with room here, `(width, height)` in inventory squares, either way round (default: any). |
 | `fixture` | *new, optional:* the container is furniture the map itself draws. `(name: "DESK", parts: [(name: "drawer 1", lo: [x, y, z], hi: [x, y, z]), ...])`: each part is a box in the map's design frame and a compartment of its own. The spot needs a `yaw_deg` (the front) and its `position` is the clear floor in front. What it holds comes from `loot_table` or `choices`; the game draws no box. |
 | `max_count`, `tier`, `container_id` | as before, for the old tier tables. |
 | `mode` | `"all"` (default), or a mode's own points: `"extraction"`, `"br"`, `"tdm"`. |

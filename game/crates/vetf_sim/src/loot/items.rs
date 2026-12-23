@@ -14,7 +14,8 @@ use super::{LootItem, Rolled};
 use crate::GameData;
 use crate::data::{AmmoKind, WeaponClass};
 use crate::inventory::raid::{mag_capacity, mag_class};
-use crate::inventory::{Item, ItemKind, MagState};
+use crate::inventory::world::loot_size;
+use crate::inventory::{Item, ItemKind, MagState, Size};
 use crate::rng::SplitMix;
 use crate::weapon::MagEstimate;
 use serde::{Deserialize, Serialize};
@@ -252,8 +253,27 @@ impl GameData {
     /// One slot of a box: ticket `name` at `place` for an opener with `luck`. A ticket with `tiers` rolls the tier first
     /// (see the module's notes); any other rolls as the battle royale's do ([`super::boxes::BoxFile::roll_ticket`]).
     pub fn roll_slot(&self, name: &str, place: Option<&Place>, luck: f32, rng: &mut SplitMix) -> Option<Pull> {
+        self.roll_slot_in(name, place, None, luck, rng)
+    }
+
+    /// [`GameData::roll_slot`] where only an item of at most `fits` squares has room (either way round; none: any).
+    pub fn roll_slot_in(
+        &self,
+        name: &str,
+        place: Option<&Place>,
+        fits: Option<Size>,
+        luck: f32,
+        rng: &mut SplitMix,
+    ) -> Option<Pull> {
+        let room = |item: &LootItem| {
+            fits.is_none_or(|(a, b)| {
+                loot_size(self, item).is_some_and(|(w, h)| (w <= a && h <= b) || (h <= a && w <= b))
+            })
+        };
         let t = self.boxes.tickets.get(name)?;
-        let Some(tiers) = &t.tiers else { return self.boxes.roll_ticket(name, luck, rng) };
+        let Some(tiers) = &t.tiers else {
+            return self.boxes.roll_ticket(name, luck, rng).filter(|p| room(&p.rolled.item));
+        };
         let boost = self.loot_items.boost(place).apply(tiers, luck);
         let tier = super::boxes::BoxFile::roll_rarity(&boost, 0.0, rng).max(t.at_least.unwrap_or(Rarity::Common));
         // A tier with nothing for this ticket falls to the next lower one, then the next higher.
@@ -265,6 +285,7 @@ impl GameData {
                 .iter()
                 .filter(|i| i.tier == *r && i.weight > 0)
                 .filter(|i| i.maps.is_empty() || place.is_some_and(|p| i.maps.contains(&p.map)))
+                .filter(|i| room(&i.item))
                 .filter_map(|i| Some((i, ItemType::of(&i.item, self)?)))
                 .collect();
             let types = t.types.iter().filter(|(k, _)| rows.iter().any(|(_, x)| x == *k)).map(|(k, w)| {

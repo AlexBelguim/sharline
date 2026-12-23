@@ -192,6 +192,12 @@
         // Loose loot on a shelf or a desk (design/systems/LOOT_SPAWNS.md): odds and ends; papers-and-pockets loot.
         "shelf": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Ammo: 3, Meds: 3, Magazine: 1, Attachment: 1, Throwable: 1}),
         "desk": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 3, Ammo: 2, Attachment: 1, Tank: 1}),
+        // Small things in a box on a shelf, and the bigger ones that lie openly in the world (`open_*` boxes).
+        "small": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 2, Ammo: 2, Magazine: 1, Attachment: 2, Throwable: 1, Tank: 1}),
+        "small_parts": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Attachment: 5, Tank: 1, Throwable: 1}),
+        "open_gun": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Weapon: 1}),
+        "open_gear": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Gear: 1}),
+        "open_part": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Material: 1}),
         // What people packed (a sleeper's pod, luggage), and a sealed pod's guaranteed slot.
         "personal": (tiers: Some((legendary: 0.001, epic: 0.012, rare: 0.09, uncommon: 0.34)), types: {Meds: 3, Gear: 3, Magazine: 1, Ammo: 1, Attachment: 1}),
         "personal_good": (tiers: Some((legendary: 0.004, epic: 0.05, rare: 0.20, uncommon: 0.45)), types: {Meds: 2, Gear: 3, Weapon: 1, Attachment: 1}),
@@ -273,6 +279,15 @@
         "toolbox": (name: "TOOL CABINET", grid: (5, 3), pulls: (2, 3), bag: [("parts", 3), ("explosive", 1)]),
         "drawers": (name: "DRAWERS", grid: (4, 3), pulls: (1, 2), bag: [("desk", 3)]),
         "cabinet": (name: "CABINET", grid: (4, 4), pulls: (2, 3), bag: [("desk", 2), ("meds", 1), ("plain", 1)]),
+        // Small boxes on shelves: the map draws them (a spot's `fixture`), so no `prop`.
+        "shelf_box": (name: "BOX", grid: (4, 2), pulls: (1, 2), bag: [("small", 2)]),
+        "shelf_box_parts": (name: "PARTS BIN", grid: (4, 2), pulls: (1, 2), bag: [("small_parts", 2)]),
+        "shelf_box_meds": (name: "MEDICINE BOX", grid: (4, 2), pulls: (1, 2), bag: [("meds", 2)]),
+        // One bigger thing lying or standing openly in the world. Rare: give the spot a low `spawn_chance`, a group or a
+        // heavy "none" among its `choices`, and its room as `fits` (a machine part is 2 x 1, a rifle up to 6 x 2).
+        "open_gun": (name: "GUN", kind: Ground, pulls: (1, 1), bag: [("open_gun", 1)]),
+        "open_gear": (name: "GEAR", kind: Ground, pulls: (1, 1), bag: [("open_gear", 1)]),
+        "open_part": (name: "MACHINE PART", kind: Ground, pulls: (1, 1), bag: [("open_part", 1)]),
         // Loose loot on a shelf or a desk (a spot's `count` overrides the pulls).
         "shelf": (name: "SHELF", kind: Ground, pulls: (1, 2), bag: [("shelf", 2)]),
         "desk": (name: "DESK", kind: Ground, pulls: (1, 2), bag: [("desk", 2)]),

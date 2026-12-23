@@ -121,6 +121,14 @@ pub struct FpArmsModel {
     scenes: HashMap<String, Handle<WorldAsset>>,
 }
 
+impl FpArmsModel {
+    /// Files still loading (`app_tests` lets them finish before it drops an app).
+    #[cfg(test)]
+    pub(crate) fn loading(&self, server: &AssetServer) -> usize {
+        self.scenes.values().filter(|s| server.load_state(*s).is_loading()).count()
+    }
+}
+
 /// The first-person arms files: Rain's (`player_anim.ron` `first_person.model`) and each frame model's
 /// (`characters/<model>/<model>_arms.glb`).
 pub fn arms_files(data: &PlayerAnimData, frames: &vetf_sim::frame::FramesFile) -> Vec<(String, String)> {
