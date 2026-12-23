@@ -1333,3 +1333,71 @@ fn a_gangways_rail_follows_its_stair() {
         assert!(!l.world.box_free(design(x, g.y0 - 0.05, z + 0.6), half), "no rail at x {x}");
     }
 }
+
+/// Where someone who only runs (no jump, no jetpack) over the edge of the ground they can walk to ends up dead below the
+/// map, or somewhere below it that nobody can walk to: `cargo test ... fall_report -- --ignored --nocapture`.
+#[test]
+#[ignore = "a report, not a check"]
+fn fall_report() {
+    use std::collections::{BTreeMap, HashSet};
+    let l = dressed_as(MAP_ID);
+    let seen = walked(&l);
+    let ground: HashSet<(i32, i32)> = seen.keys().map(|k| (k.0, k.1)).collect();
+    // the cells beside a drop or a wall, one for each metre of ground and storey
+    let mut starts = BTreeMap::new();
+    for (&(x, y, z), &f) in &seen {
+        let open = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+            .iter()
+            .any(|(i, j)| !(-1..=1).any(|k| seen.contains_key(&(x + i, y + j, z + k))));
+        if open {
+            starts.entry((x.div_euclid(4), y.div_euclid(4), z)).or_insert((x as f32 * CELL, y as f32 * CELL, f));
+        }
+    }
+    let starts: Vec<_> = starts.into_values().collect();
+    let data = GameData::embedded();
+    let lost = std::sync::Mutex::new(BTreeMap::<(i32, i32, i32, bool), (usize, Vec3, Vec3)>::new());
+    std::thread::scope(|s| {
+        for part in starts.chunks(starts.len() / 6 + 1) {
+            let (l, data, lost, ground) = (&l, &data, &lost, &ground);
+            s.spawn(move || {
+                let mods = MoveModifiers::unarmored(data);
+                for &(x, y, z) in part {
+                    for a in 0..8 {
+                        let mut st = MoveState::spawn(design(x, y, z), data.movement.jetpack.fuel_s);
+                        let from = st.pos;
+                        let input = InputFrame {
+                            movement: Vec2::Y,
+                            yaw: design_yaw(a as f32 * 45.0),
+                            pitch: 0.0,
+                            buttons: Buttons(Buttons::SPRINT),
+                            ..Default::default()
+                        };
+                        for t in 0..240 {
+                            step(data, l, &mut st, &input, &mods, 1.0 / 60.0);
+                            let (away, drop) = ((st.pos - from).with_y(0.0).length(), from.y - st.pos.y);
+                            if st.pos.y < l.kill_y || t > 40 && drop < 0.6 && away > 2.5 {
+                                break;
+                            }
+                        }
+                        let dead = st.pos.y < l.kill_y;
+                        let cell = ((st.pos.x / CELL).round() as i32, (-st.pos.z / CELL).round() as i32);
+                        let pit = st.pos.y < from.y - 0.6
+                            && !(-2..=2).any(|i| (-2..=2).any(|j| ground.contains(&(cell.0 + i, cell.1 + j))));
+                        if dead || pit {
+                            let k =
+                                ((x / 5.0).floor() as i32, (y / 5.0).floor() as i32, (z / 2.0).round() as i32, dead);
+                            let mut lost = lost.lock().unwrap();
+                            let e = lost.entry(k).or_insert((0, from, st.pos));
+                            e.0 += 1;
+                        }
+                    }
+                }
+            });
+        }
+    });
+    println!("{} starts", starts.len());
+    for ((.., dead), (n, a, b)) in lost.into_inner().unwrap() {
+        let what = if dead { "DEAD" } else { "pit " };
+        println!("{what} {n:4} from ({:.1}, {:.1}, {:.1}) to ({:.1}, {:.1}, {:.1})", a.x, -a.z, a.y, b.x, -b.z, b.y);
+    }
+}

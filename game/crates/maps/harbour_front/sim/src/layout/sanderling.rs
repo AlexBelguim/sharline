@@ -101,6 +101,15 @@ fn ends(k: &mut Kit) {
         let at = |a: f32, b: f32| Rect::new(x0, mid + a, x1, mid + b);
         k.solid(ShipEnd, at(-wide, wide), z.0, z.1, L::Metal);
         let lip = next.min(wide - 0.2).max(0.0);
+        if lip == 0.0 && wide > 2.0 {
+            // the stern's last step: its bulwark runs across, as thin as it is drawn, not the step's metre deep
+            let (a, b) = if x0 < HULL.x0 { (x0, x0 + 0.25) } else { (x1 - 0.25, x1) };
+            k.solid(ShipEnd, Rect::new(a, mid - wide, b, mid + wide), z.1, z.1 + wall, L::Metal);
+            for r in [at(-wide, -wide + 0.25), at(wide - 0.25, wide)] {
+                k.solid(ShipEnd, r, z.1, z.1 + wall, L::Metal);
+            }
+            return;
+        }
         for r in [at(-wide, -lip), at(lip, wide)] {
             k.solid(ShipEnd, r, z.1, z.1 + wall, L::Metal);
         }
