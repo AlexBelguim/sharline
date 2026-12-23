@@ -1,0 +1,21 @@
+@font-face{font-family:BC;font-weight:600;src:url(../../../game/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../game/assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:B;font-weight:500;src:url(../../../game/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../game/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+:root{--ink:#0c1424;--paper:#f4f0e6;--mid:#c3cad6;--line:rgba(244,240,230,.2);--signal:#ff6a2b;--u:56px}
+body{background:var(--ink);color:var(--paper);font:500 18px/1.35 B;position:relative;overflow:hidden}
+.a{position:absolute}.mid{color:var(--mid)}
+/* one item square: tier background, name top right, count or fill bottom left, value bottom right */
+.it{position:absolute;overflow:hidden;border:calc(var(--u)*.018) solid var(--e);background:linear-gradient(180deg,var(--t2),var(--t1))}
+.it img{position:absolute;left:4%;top:calc(var(--u)*.24);width:92%;height:calc(100% - var(--u)*.52);object-fit:contain}
+.it em{position:absolute;right:calc(var(--u)*.06);top:0;font:600 calc(var(--u)*.235)/calc(var(--u)*.27) BC;color:#fff;white-space:nowrap}
+.it s,.it u{position:absolute;bottom:0;text-decoration:none;font:700 calc(var(--u)*.29)/calc(var(--u)*.31) BC;text-shadow:0 0 3px #0c1424,0 1px 2px #0c1424}
+.it u{left:calc(var(--u)*.06);color:#dfe4ec;font-weight:600}
+.it s{right:calc(var(--u)*.06);color:#fff}
+.it s.p{color:#ffe08a}.it s.p::before{content:"";display:inline-block;width:.52em;height:.52em;margin-right:.24em;background:#ffd24a;transform:rotate(45deg) translate(-.06em,-.06em);box-shadow:0 0 3px #0c1424}
+.C{--t1:#3d434f;--t2:#2d323d;--e:#7d8594}.U{--t1:#2b6637;--t2:#1c4527;--e:#62be4b}.R{--t1:#1f5596;--t2:#163c6c;--e:#4da6ff}.E{--t1:#6433a3;--t2:#432270;--e:#b572f5}.L{--t1:#a87410;--t2:#6e4a08;--e:#ffc83c}
+.g{position:absolute;background-color:rgba(8,14,28,.72);outline:1px solid var(--line);background-image:linear-gradient(90deg,rgba(244,240,230,.12) 1px,transparent 1px),linear-gradient(rgba(244,240,230,.12) 1px,transparent 1px);background-size:var(--u) var(--u)}
+.un{position:absolute;width:var(--u);height:var(--u);background:repeating-linear-gradient(115deg,rgba(244,240,230,.14) 0 2px,transparent 2px 9px)}
+.pop{position:absolute;background:#0f1a33;outline:1px solid rgba(244,240,230,.4);box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.dia{display:inline-block;width:.55em;height:.55em;margin:0 .3em .06em .1em;background:#ffd24a;transform:rotate(45deg)}
