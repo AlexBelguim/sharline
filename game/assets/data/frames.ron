@@ -84,7 +84,7 @@
             // The ANDROID's chest and arms, so the ANDROID's seat for the stock.
             gun_offset: (0.10, -0.07, 0.07),
             // Its worked-out throws are drawn past a wall bounce (Alex, 2026-12-22: "this could maybe be a upgrade to
-            // the rearview bot?"; which part of the aiming is REARVIEW's own is still being decided).
+            // the rearview bot?"; 2026-12-23: the aiming is everyone's, only the bounces are REARVIEW's own).
             bank_shots: true,
             // No passive for now (DIRECTION_LOG 42): its rear-view mirror is gone ("kinda weird to play with"); it gets
             // another vision skill later. The ability slot says so.

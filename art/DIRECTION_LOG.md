@@ -1302,8 +1302,8 @@
       animations" on discovery". You look at a spot and the throw is worked out to end there. The user on the first clip:
       "looks great", with a light shader or tint "like frame has less processiong power for vissuals", and "like the
       screen is being used as a sketch paper"; on the sketch-paper clip: "i like the aim".
-    - Wall bounces are drawn for REARVIEW only so far ("this could maybe be a upgrade to the rearview bot?"). Whether
-      that, or all of the aiming, is REARVIEW's own is not decided.
+    - **Decided 2026-12-23:** every robot gets this aiming; seeing where a throw goes after a wall bounce is REARVIEW's
+      own upgrade ("this could maybe be a upgrade to the rearview bot?"; the user picked "A", only the wall bounces).
 88. **2026-12-22, hitboxes the same as the models, and RAIN out.** The user: "could we make sure the hitboxes are the same
     like the models themself? and remove the rain model form the game and use the dockers for bots when bots are added but
     let them use whatever gun like now".
