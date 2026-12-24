@@ -1,0 +1,29 @@
+// The LONG PATIENCE's power (design/maps/colony_wreck/POWER.md): she lies dark, and each section has one lever. Throwing it
+// lights that section, lamp after lamp away from the lever, unlocks what its electric locks hold, and sounds the ship's
+// horn, which everyone on the map hears. Throwing it again, or `run_s`, makes it dark again; what was unlocked stays so.
+// Read by vetf_map_hullfall's power.rs. Where the levers stand comes from the ship's own models.
+(
+    // how long F is held at a lever (s), and from how near (m)
+    hold_s: 4.0,
+    radius_m: 1.5,
+    // the least time between two throws of one lever (s)
+    cooldown_s: 5.0,
+    // how long a section has power after a throw (s)
+    run_s: 300.0,
+    // the electric locks open this long after the lamps begin (s)
+    unlock_s: 6.0,
+    // the light runs away from the lever at `spread_mps`, and each lamp stutters for `flicker_s` before it holds
+    spread_mps: 14.0,
+    flicker_s: 0.9,
+    // the horn: its sound, how loud it is at the lever, and how loud it still is at the map's far end
+    horn: (sound: "hub/ship_horn", near: 1.0, far: 0.35, fades_over_m: 900.0),
+    // `lever`: the part whose model holds it; `parts`: what it lights; `locked`: how many of its locked places a raid fills
+    sections: [
+        (id: "hub", name: "HUB POWER", lever: Hub, parts: [Hub], locked: (1, 2)),
+        (id: "block_b", name: "BLOCK B POWER", lever: CryoB, parts: [CryoB], locked: (2, 3)),
+        (id: "block_c", name: "BLOCK C POWER", lever: CryoC, parts: [CryoC, CryoLow], locked: (2, 3)),
+        (id: "block_d", name: "BLOCK D POWER", lever: CryoD, parts: [CryoD], locked: (1, 2)),
+        (id: "store", name: "STORE POWER", lever: Storage, parts: [Storage], locked: (2, 3)),
+        (id: "nose", name: "NOSE POWER", lever: Cockpit, parts: [Cockpit, Crew], locked: (1, 1)),
+    ],
+)

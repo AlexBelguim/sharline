@@ -386,6 +386,9 @@
         // The belly hatch opening as Rain climbs down into her pod (hub.ron `hatch`). A placeholder: a copy of the gas
         // canister's pop and hiss (throw/gas_release.ogg), played a little lower.
         "hub/hatch_hiss": (files: ["hub/hatch_hiss.ogg"], category: Movement, volume: 0.6, pitch: 0.85),
+        // HULLFALL: the LONG PATIENCE's horn when a section gets power (assets/maps/hullfall/horn.py). Everyone on the map
+        // hears it: how loud, from how far, is hullfall_power.ron's `horn`; the class only gives it a direction.
+        "hub/ship_horn": (files: ["hub/ship_horn.ogg"], category: Movement, volume: 0.9, class: "gunshot"),
         // ------------------------------------------------------------------ interface
         "ui/click": (files: ["ui/click.ogg"], category: Interface, volume: 0.7, pitch_jitter: 0.02),
         "ui/hover": (files: ["ui/hover.ogg"], category: Interface, volume: 0.5, pitch_jitter: 0.03),
