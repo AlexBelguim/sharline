@@ -55,7 +55,10 @@ impl Plugin for Art {
         app.add_systems(OnEnter(AppState::InGame), (spawn_hullfall, land::enter))
             .init_resource::<smoke::Skins>()
             .init_resource::<power::Forced>()
-            .add_systems(Update, (power::find_tubes, power::burn, power::horn).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(
+                Update,
+                (power::find_tubes, power::burn, power::horn).chain().run_if(in_state(AppState::InGame)),
+            )
             .add_systems(
                 Update,
                 (follow_bow, deadman_cable, (smoke::build, smoke::animate).chain(), woods::grow, spots::set_down)

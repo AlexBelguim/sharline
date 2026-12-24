@@ -15,6 +15,19 @@
     // the light runs away from the lever at `spread_mps`, and each lamp stutters for `flicker_s` before it holds
     spread_mps: 14.0,
     flicker_s: 0.9,
+    // how much stronger her own lamps burn than the crews' work lamps of the same kind: those along the
+    // galleries (reach within `gallery_m`), and the big ones high over a hall (reach over `high_m`), whose light also
+    // carries further. Rooms and the cryo hall keep theirs.
+    lamps: (gain: 7.0, gallery_m: (10.0, 19.0), high_m: 20.5, high_gain: 40.0, high_reach: 1.6),
+    // what her lamps throw back off roof and floor in a hall too high for them to light: a soft light with no lamp of its
+    // own, `at` in the part's frame, `lm` its strength
+    fill: [
+        (part: Hub, at: (18.0, 0.0, 9.0), reach_m: 34.0, lm: 2400000.0),
+        (part: Hub, at: (38.0, 0.0, 9.0), reach_m: 34.0, lm: 2400000.0),
+        (part: Hub, at: (58.0, 0.0, 9.0), reach_m: 34.0, lm: 2400000.0),
+        (part: Hub, at: (78.0, 0.0, 9.0), reach_m: 34.0, lm: 2400000.0),
+        (part: Hub, at: (98.0, 0.0, 9.0), reach_m: 34.0, lm: 2400000.0),
+    ],
     // the horn: its sound, how loud it is at the lever, and how loud it still is at the map's far end
     horn: (sound: "hub/ship_horn", near: 1.0, far: 0.35, fades_over_m: 900.0),
     // `lever`: the part whose model holds it; `parts`: what it lights; `locked`: how many of its locked places a raid fills

@@ -22,7 +22,32 @@ pub struct PowerData {
     pub spread_mps: f32,
     pub flicker_s: f32,
     pub horn: Horn,
+    pub lamps: Lamps,
+    pub fill: Vec<Fill>,
     pub sections: Vec<Section>,
+}
+
+/// Lamplight thrown back in a hall, while its section has power.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Fill {
+    pub part: Part,
+    /// In the part's own frame.
+    pub at: Vec3,
+    pub reach_m: f32,
+    /// Its strength (lm).
+    pub lm: f32,
+}
+
+/// How much stronger the ship's own lamps burn than a work lamp of the same kind.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Lamps {
+    /// Along the galleries: the lamps whose reach (m) is within `gallery_m`.
+    pub gain: f32,
+    pub gallery_m: (f32, f32),
+    /// High over a hall: a reach over `high_m`; their light carries `high_reach` times as far.
+    pub high_m: f32,
+    pub high_gain: f32,
+    pub high_reach: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

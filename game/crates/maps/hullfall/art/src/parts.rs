@@ -68,7 +68,29 @@ pub fn show_at(world: &mut World, part: Part, at: &Frame) {
         ));
     }
     lamps(&mut commands, parent, &part.data().lamps, Some(part));
+    fill(&mut commands, parent, part);
     world.flush();
+}
+
+/// What a part's lamps throw back in its hall while it has power.
+fn fill(commands: &mut Commands, parent: Entity, part: Part) {
+    for f in vetf_map_hullfall::power::data().fill.iter().filter(|f| f.part == part) {
+        let Some(powered) = super::power::Powered::new(part, f.at, f.lm) else { continue };
+        commands.spawn((
+            Name::new("Ship fill light"),
+            PointLight {
+                color: glow("pw_room").0,
+                intensity: 0.0,
+                range: f.reach_m,
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::from_translation(to_bevy(f.at)),
+            powered,
+            Visibility::Hidden,
+            ChildOf(parent),
+        ));
+    }
 }
 
 /// The lights of a part or a spot, in its own frame.
@@ -76,7 +98,14 @@ pub fn lamps(commands: &mut Commands, parent: Entity, all: &[Lamp], part: Option
     for l in all {
         let (color, lux) = glow(&l.kind);
         // the big ring lamps hang high and light the whole hall
-        let far = if l.reach_m > 20.0 { 7.0 } else { 1.0 };
+        let hers = part.is_some() && l.kind.starts_with("pw_");
+        let gain = &vetf_map_hullfall::power::data().lamps;
+        let (far, reach) = match (hers, l.reach_m > gain.high_m) {
+            (true, true) => (gain.high_gain, l.reach_m * gain.high_reach),
+            (true, false) if (gain.gallery_m.0..gain.gallery_m.1).contains(&l.reach_m) => (gain.gain, l.reach_m),
+            (false, true) => (7.0, l.reach_m),
+            _ => (1.0, l.reach_m),
+        };
         let full = lux * far * 4.0 * std::f32::consts::PI;
         // hers burn only while the section has power
         let powered =
@@ -86,7 +115,7 @@ pub fn lamps(commands: &mut Commands, parent: Entity, all: &[Lamp], part: Option
             PointLight {
                 color,
                 intensity: if powered.is_some() { 0.0 } else { full },
-                range: l.reach_m,
+                range: reach,
                 shadow_maps_enabled: false,
                 ..default()
             },
