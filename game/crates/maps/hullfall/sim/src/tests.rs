@@ -5,13 +5,13 @@ use super::geom::{Frame, bevy};
 use super::hulls::{AFT_S, FORE_S, TAIL_S};
 use super::layout::*;
 use super::*;
-use vetf_sim::data::GameData;
 use crate::input::Buttons;
 use crate::maps::design_yaw;
 use crate::maps::test_util::*;
 use crate::movement::{MoveMode, MoveState};
 use glam::{Vec2, Vec3};
 use std::sync::OnceLock;
+use vetf_sim::data::GameData;
 
 /// One built level for the layout tests (the Bow at the start; the Settle's tests build their own).
 fn level() -> &'static Level {

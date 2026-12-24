@@ -109,7 +109,12 @@ pub fn tree(m: &mut ArtMesh, t: &Tree) {
     if t.kind == TreeKind::Row {
         return row_tree(m, t);
     }
-    let up = Vec3::Z + shove(t.at.truncate()) * LEAN;
+    old_tree(m, t, shove(t.at.truncate()) * LEAN);
+}
+
+/// An old stand's tree, leaning by `lean` (run per metre up).
+pub fn old_tree(m: &mut ArtMesh, t: &Tree, lean: Vec3) {
+    let up = Vec3::Z + lean;
     let at = t.at;
     // a few centimetres up or down by place, so two crowns that overlap never share a plane
     let lift = Vec3::Z * 0.06 * (hash01(at.x, at.y, 993) - 0.5);
@@ -247,7 +252,7 @@ fn on_ground(p: Vec2) -> Vec3 {
 }
 
 /// A fern: five fronds fanned out of the ground.
-fn fern(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint, seed: f32) {
+pub(crate) fn fern(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint, seed: f32) {
     for k in 0..5 {
         let a = std::f32::consts::TAU * (k as f32 / 5.0 + seed);
         let d = Vec3::new(a.cos(), a.sin(), 0.0);
@@ -265,13 +270,13 @@ fn fern(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint, seed: f32) {
 }
 
 /// A low bush: two stacked frusta.
-fn bush(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint) {
+pub(crate) fn bush(m: &mut ArtMesh, c: Vec3, r: f32, paint: Paint) {
     m.frustum(paint, c - Vec3::Z * 0.1, c + Vec3::Z * 0.45 * r, 0.7 * r, r, 6);
     m.frustum(paint, c + Vec3::Z * 0.45 * r, c + Vec3::Z * 0.95 * r, r, 0.3 * r, 6);
 }
 
 /// A mossy stone.
-fn stone(m: &mut ArtMesh, c: Vec3, r: f32, moss: bool) {
+pub(crate) fn stone(m: &mut ArtMesh, c: Vec3, r: f32, moss: bool) {
     m.frustum(Paint::Rock, c - Vec3::Z * 0.15, c + Vec3::Z * 0.35 * r, r, 0.75 * r, 6);
     m.frustum(
         if moss { Paint::OliveDark } else { Paint::Rock },

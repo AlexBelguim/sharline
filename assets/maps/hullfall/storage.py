@@ -238,7 +238,7 @@ def stacks(pens):
                         if HATCH[0]-13 < x < HATCH[1]+1 and s < 0 and r < 2:
                             n = min(n, 2)
                         for k in range(n):
-                            o = rnd.random() < (.42 if k == 0 else .22 if k == 2 else 0)
+                            o = rnd.random() < (.42 if k == 0 else .22 if k == 2 else 0) and (i or a)   # the first ones stand against the aft wall
                             at = (x, y, k*HI) if a == 0 else (x+2*L+.1, y, k*HI)
                             j = .05 if k else 0
                             if o and k == 2:
@@ -252,7 +252,7 @@ def stacks(pens):
     m = pens('fallen')                                                       # a block and a half, over against the low wall
     for x, y, z, yaw, pitch, roll, o in (
             (27., -22., 0, 8, 0, 0, True), (28.4, -25.9, 0, -3, 0, 0, False), (33.2, -21.4, 0, 14, 0, 0, False), (27.6, -24., 2.62, 24, -4, -6, False), (33.4, -24.6, 2.7, 35, 10, 8, True),
-            (41.5, -13.6, 0, -24, 0, 0, True), (44., -19., 0, 40, 0, 0, False), (50.2, -22.4, 0, 4, 0, 0, False), (45.6, -20.4, 2.62, 62, -15, 0, False), (50., -25.6, 0, 0, 0, 0, True),
+            (41.5, -13.6, 0, -24, 0, 0, True), (44., -19., 0, 40, 0, 0, False), (48.9, -22.4, 0, 4, 0, 0, False), (45.6, -20.4, 2.62, 62, -15, 0, False), (48.7, -25.6, 0, 0, 0, 0, True),
             (51., -23.6, 2.62, 170, 5, 9, False), (36.4, -13.2, 1.30, 200, 0, 90, False), (29.4, -14., 1.30, 172, 0, 90, False), (47.8, -12.6, 0, 12, 0, 0, False), (38.6, -24.8, .5, 96, 28, 0, True)):
         load(m, x, y, z, yaw, o, roll, pitch, goods=not (pitch or roll))
     for x, y in ((31., -17.8), (40., -17.4), (37., -20.), (46., -15.8)):

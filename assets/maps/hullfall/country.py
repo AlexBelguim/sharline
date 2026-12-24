@@ -1,7 +1,7 @@
 """What people have built and left in the country round the wreck: timber huts, sheds, trucks, camps, masts, fences.
 A kit for `spots.py`. Everything stands on flat ground at z 0 and faces -y; what can be touched is solid as it is drawn."""
 import sys
-from math import atan2, cos, hypot, pi, sin
+from math import ceil, atan2, cos, hypot, pi, sin
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cryo_block as b
@@ -108,8 +108,9 @@ def window(m, a, c, x, z0, z1, wide, tint='bone', broken=True, thick=.14):
                         m.face([(p, thick/2, r), (q, thick/2, r), (q, thick/2, s), (p, thick/2, s)], o, 'glass', (1., 1., 1.))
 
 
-def door(m, a, c, x, wide=.95, high=2.05, tint='forest', ajar=70, thick=.14, z=0.):
-    """A plank door, its frame, and how far it stands open."""
+def door(m, a, c, x, wide=1.15, high=2.05, tint='forest', ajar=100, thick=.14, z=0.):
+    """A plank door, its frame, and how far it stands open: never less than leaves the whole opening to walk through."""
+    ajar = max(ajar, 100)
     a, c = V((*a, 0)), V((*c, 0))
     with m.at(a, atan2(c.y-a.y, c.x-a.x)*180/pi):
         x0, x1 = x-wide/2, x+wide/2
@@ -205,21 +206,22 @@ def floor(m, x0, x1, y0, y1, z, tint=None, way='x', posts=True):
 
 def steps(m, x, y, wide, z, way=-1):
     """A few steps up to z at y, coming from -y (way -1) or +y."""
-    n = max(1, round(z/.2))
-    m.solid('Stair', (x-wide/2, min(y, y+way*n*.28), -.1), (x+wide/2, max(y, y+way*n*.28), z), 'PosY' if way < 0 else 'NegY', .2)
+    n, g = max(1, ceil(z/.2-.01)), .32                       # the game lets a player walk up 46 degrees
+    m.solid('Stair', (x-wide/2, min(y, y+way*n*g), 0), (x+wide/2, max(y, y+way*n*g), z), 'PosY' if way < 0 else 'NegY', .2)
     for i in range(n):
-        yy = y+way*(i+.5)*.28
-        m.box((x-wide/2, yy-.15, z-(i+1)*z/n-.0), (x+wide/2, yy+.15, z-(i+1)*z/n+.05), pick(*WOODS), 'wood', .01)
+        yy = y+way*(i+.5)*g
+        m.box((x-wide/2, yy-.17, z-(i+1)*z/n-.0), (x+wide/2, yy+.17, z-(i+1)*z/n+.05), pick(*WOODS), 'wood', .01)
         for s in (-1, 1):
             m.box((x+s*wide/2-.03, yy-.15, -.02), (x+s*wide/2+.03, yy+.15, z-(i+1)*z/n), 'timberb', 'wood', 0.)
 
 
-def hut(m, wide, deep, high=2.4, rise=1.2, z=.25, kind='log', roof=('slate', 'shingle'), tint=None, doorx=None, windows=((.75,),), porch=0., door_tint='forest', ajar=70, bare=.03, inside='ply', back=False):
-    """A one-room hut, ridge along x, its door in the front. `windows`: metres along each wall (front, right, back, left)."""
+def hut(m, wide, deep, high=2.4, rise=1.2, z=.25, kind='log', roof=('slate', 'shingle'), tint=None, doorx=None, windows=((.75,),), porch=0., door_tint='forest', ajar=100, bare=.03, inside='ply', back=False):
+    """A one-room hut, ridge along x, its door in the front, `doorx` from the front's middle.
+    `windows`: metres along each wall from its left end as seen from outside (front, right, back, left)."""
     x0, x1, y0, y1 = -wide/2, wide/2, -deep/2, deep/2
     floor(m, x0, x1, y0, y1, z)
     m.box((x0-.02, y0-.02, -.3), (x1+.02, y1+.02, z-.05), 'stoneb', 'worn', .03)
-    doorx = wide*.3 if doorx is None else doorx
+    doorx = wide/2+(wide*.3 if doorx is None else doorx)                       # along the wall, as the windows are
     ws = list(windows)+[()]*(4-len(windows))
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     ends = [corners[i:]+corners[:i] for i in range(4)]
@@ -228,9 +230,9 @@ def hut(m, wide, deep, high=2.4, rise=1.2, z=.25, kind='log', roof=('slate', 'sh
         l = hypot(c[0]-a[0], c[1]-a[1])
         hs = [(x-.45, x+.45, z+.95, z+1.85) for x in ws[i]]
         if i == 0:
-            hs.append((doorx-.5, doorx+.5, z-.01, z+2.1))
+            hs.append((doorx-.6, doorx+.6, z-.01, z+2.1))
         if back and i == 2:
-            hs.append((l/2-.5, l/2+.5, z-.01, z+2.1))
+            hs.append((l/2-.6, l/2+.6, z-.01, z+2.1))
         g = (lambda s, l=l: z+high+rise*(1-abs(s/l*2-1))) if i in (1, 3) else None
         wall(m, a, c, (z, z+high), hs, kind, tint, inside=inside, gable=g)
         for x in ws[i]:

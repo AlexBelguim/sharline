@@ -22,8 +22,7 @@ const FLOOR_OUT: f32 = 45.0;
 
 /// The bounds' edge walked counter-clockwise every [`STEP`] metres: each point with the way out from it. Round a
 /// corner the way out turns from one side's to the next's, so a ring is the bounds grown evenly, its corners round.
-fn edge() -> Vec<(Vec2, Vec2)> {
-    let (x0, y0, x1, y1) = AREA;
+fn edge((x0, y0, x1, y1): (f32, f32, f32, f32)) -> Vec<(Vec2, Vec2)> {
     let corners = [Vec2::new(x0, y0), Vec2::new(x1, y0), Vec2::new(x1, y1), Vec2::new(x0, y1)];
     let sides = [Vec2::new(0.0, -1.0), Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0), Vec2::new(-1.0, 0.0)];
     let mut out = Vec::new();
@@ -56,8 +55,13 @@ pub fn height(p: Vec2, out: f32, g: f32) -> f32 {
 }
 
 pub fn build(m: &mut ArtMesh) {
-    let (x0, y0, x1, y1) = AREA;
-    let pts = edge();
+    round(m, AREA, &|p| ground(p.x, p.y));
+}
+
+/// The hills round a map of that area whose ground is `ground`.
+pub fn round(m: &mut ArtMesh, area: (f32, f32, f32, f32), ground: &dyn Fn(Vec2) -> f32) {
+    let (x0, y0, x1, y1) = area;
+    let pts = edge(area);
     let n = pts.len();
     // each ring's points: the first on the drawn ground's own edge, so the hills meet it
     let rings: Vec<Vec<Vec3>> = RINGS
@@ -65,7 +69,7 @@ pub fn build(m: &mut ArtMesh) {
         .map(|&d| {
             pts.iter()
                 .map(|&(p, out)| {
-                    let g = ground(p.x.clamp(x0 + 0.01, x1 - 0.01), p.y.clamp(y0 + 0.01, y1 - 0.01));
+                    let g = ground(p.clamp(Vec2::new(x0 + 0.01, y0 + 0.01), Vec2::new(x1 - 0.01, y1 - 0.01)));
                     let at = p + out * d;
                     at.extend(height(at, d, g))
                 })

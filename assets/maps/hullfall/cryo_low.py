@@ -189,7 +189,7 @@ def lockers(pens):
     for x in (16.4, 20.6):
         for y, a in ((8.6, 90), (8.6, -90)):
             with m.at((x, 0, 0), a):
-                h.lockers(m, 7.2 if a > 0 else -13.4, 0., 11, 'mint' if x < 18 else 'lilac')
+                h.lockers(m, 7.2 if a > 0 else -13.4, -.52, 11, 'mint' if x < 18 else 'lilac')
         m.box((x+1.9, 7.4, .36), (x+2.3, 12.8, .46), 'brown', 'worn', .03)
         for v in (7.8, 10.1, 12.4):
             m.box((x+1.98, v-.05, 0), (x+2.22, v+.05, .36), 'plumb', 'metal', .01)

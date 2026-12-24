@@ -81,7 +81,7 @@ pub const PAINTS: [Paint; 21] = [
     Paint::ForestFloor, // 19 the forest floor under the pines
     Paint::Grass,       // 20 grass
 ];
-const N: usize = PAINTS.len();
+pub const N: usize = PAINTS.len();
 
 /// What the fields need besides the point.
 pub struct Env {
@@ -262,8 +262,7 @@ struct Grid {
     class: Vec<u8>,
 }
 
-fn grid(f: &Heightfield) -> Grid {
-    let e = Env::new();
+fn grid(f: &Heightfield, fields: &dyn Fn(Vec2, f32, f32) -> [f32; N]) -> Grid {
     let (nx, ny) = (f.nx, f.ny);
     let mut vals = Vec::with_capacity(nx * ny);
     for j in 0..ny {
@@ -276,7 +275,7 @@ fn grid(f: &Heightfield) -> Grid {
             let dy = ((j + 2).min(ny - 1) - j.saturating_sub(2)) as f32 * f.cell;
             let slope = Vec2::new(hx / dx, hy / dy).length().atan().to_degrees();
             let p = Vec2::new(f.origin[0] + i as f32 * f.cell, f.origin[1] + j as f32 * f.cell);
-            vals.push(fields(&e, p, h, slope));
+            vals.push(fields(p, h, slope));
         }
     }
     let class = vals.iter().map(class).collect();
@@ -536,9 +535,14 @@ fn emit(m: &mut ArtMesh, paint: Paint, poly: &[(Vec3, [f32; N])]) {
 
 /// The ground in chunks.
 pub fn build() -> Vec<Chunk> {
-    let f = field();
-    let g = grid(&f);
-    let ctx = Ctx { f: &f, g: &g };
+    let e = Env::new();
+    build_from(&field(), &|p, h, slope| fields(&e, p, h, slope))
+}
+
+/// Any height field's ground in chunks, its paints by the regions `fields` gives ([`PAINTS`]).
+pub fn build_from(f: &Heightfield, fields: &dyn Fn(Vec2, f32, f32) -> [f32; N]) -> Vec<Chunk> {
+    let g = grid(f, fields);
+    let ctx = Ctx { f, g: &g };
     let (nx, ny) = (f.nx - 1, f.ny - 1);
     // every chunk's runs first, so each run knows where all the others have corners
     let mut chunks = Vec::new();
@@ -563,7 +567,7 @@ pub fn build() -> Vec<Chunk> {
             Chunk { i, j, mesh }
         })
         .collect();
-    skirts(drawn, &f)
+    skirts(drawn, f)
 }
 
 /// Which ground lies over which where two meet (DIRECTION_LOG 74): the higher one's edge runs out over the lower
@@ -698,15 +702,18 @@ pub fn round(m: &mut ArtMesh, f: &Heightfield) {
 
 /// The river's water: a flat strip over its bed, a little under the gravel bars.
 pub fn water(m: &mut ArtMesh) {
-    let r = river();
-    let hw = RIVER_HW - 0.3;
+    strip(m, &river(), RIVER_HW - 0.3, WATER_Z);
+}
+
+/// A flat strip of water along a line.
+pub fn strip(m: &mut ArtMesh, r: &[Vec2], hw: f32, z: f32) {
     for w in r.windows(2) {
         let (a, b) = (w[0], w[1]);
         let side = Vec2::new(-(b - a).y, (b - a).x).normalize() * hw;
         // overlap the joints so the bends have no gaps
         let along = (b - a).normalize() * hw;
         let (a, b) = (a - along, b + along);
-        let c = [a - side, b - side, b + side, a + side].map(|p| p.extend(WATER_Z));
+        let c = [a - side, b - side, b + side, a + side].map(|p| p.extend(z));
         m.poly(Paint::Water, &c, Vec3::Z);
     }
 }

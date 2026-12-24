@@ -529,7 +529,7 @@ pub fn build(
 ) {
     skins.0.clear();
     let Some(level) = level else { return };
-    if !super::draws_own_art(&level.name) || columns.is_empty() {
+    if !super::is_old(&level.name) || columns.is_empty() {
         return;
     }
     let raid = level.world.raid_time();

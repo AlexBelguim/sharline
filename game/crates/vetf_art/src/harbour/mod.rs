@@ -59,6 +59,8 @@ impl Plugin for HarbourPlugin {
             yard_trucks::YardTrucksArt,
         ))
         .init_resource::<YardMovers>()
+        .init_resource::<RaidPresses>()
+        .add_message::<MapSound>()
         .add_capture_states(surface::capture_states())
         .add_systems(OnEnter(AppState::InGame), spawn_harbour)
         .add_systems(
@@ -76,6 +78,33 @@ impl Plugin for HarbourPlugin {
 pub struct YardMovers {
     pub start_tick: u32,
     pub runs: vetf_sim::movers::MoverRuns,
+}
+
+/// The raid's switch presses and its time (s), for art that a map's switches drive. The game fills it from the
+/// replicated raid; the default is a raid nobody has touched.
+#[derive(Resource, Default, Debug, Clone, PartialEq)]
+pub struct RaidPresses {
+    pub log: vetf_sim::raid::switches::SwitchLog,
+    pub t: f32,
+}
+
+/// A sound a map makes, which everyone on it hears and can point at: `near` loud where it is, `far` loud from
+/// `fades_over_m` on. The game plays it (`sounds.ron` has the id).
+#[derive(Message, Debug, Clone, PartialEq)]
+pub struct MapSound {
+    pub id: String,
+    /// Bevy frame.
+    pub at: Vec3,
+    pub near: f32,
+    pub far: f32,
+    pub fades_over_m: f32,
+}
+
+impl MapSound {
+    /// How loud it is `d` metres away.
+    pub fn volume(&self, d: f32) -> f32 {
+        self.near + (self.far - self.near) * (d / self.fades_over_m.max(1.0)).clamp(0.0, 1.0)
+    }
 }
 
 impl YardMovers {

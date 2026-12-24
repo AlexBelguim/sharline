@@ -46,6 +46,8 @@ C.update(fk.hexes(ink='262d4e', plumb='56617f', bone='cfc6b2', kick='3f455c', or
 STAMPS = {}
 STEP = 35.5                                          # from one block of the hall to the next
 LETTER = 'C'                                         # this block's, on its signs
+# Pods nobody can get at, so nothing is searched there: under the slide's heap.
+BURIED = lambda m, p: min(((p.x-x)**2+(p.y-y)**2)**.5 for x, y in ((13.6, 3.3), (15.3, 2.1), (15.7, 1.7), (14., 1.8))) < .55
 LIVE = .022                                          # how many cells still run on their own batteries
 
 
@@ -316,7 +318,7 @@ def comb(m, cols, rows, hole=None, ripped=0., alley=False, belt=None):
                         m.holds('pod', (0, -o, 0))
                 elif r < 2 and k == 'cell_pried':                                # somebody's things, still at their feet
                     m.holds('pod', (0, 0, 0))
-                elif r < 2 and k.startswith('cell_shut') and int(abs(wx.x*7+wx.y*3)) % 5 == 0:   # still sealed: its lock wants power
+                elif r < 2 and k.startswith('cell_shut') and int(abs(wx.x*7+wx.y*3)) % 5 == 0 and not BURIED(m, wx):   # still sealed: its lock wants power
                     m.solid('Machinery', (-.55, 0, -.48), (.55, 1.2, .48)), m.holds('pw_pod_sealed', (0, 0, 0)), m.box((-.10, -.012, .30), (.10, -.002, .36), 'white', 'sleep', 0.)
                 elif low and k in ('cell_empty', 'cell_pried') and rnd.random() < .3:
                     m.loose((0, .3, -.35))
@@ -492,7 +494,7 @@ def pod_at(m, x, y, z, yaw, pitch=0., roll=0., kind=None, solid=True):
             put(m, kind or rnd.choice(['pod_a', 'pod_b', 'pod_b', 'pod_c']))
             if solid:
                 m.solid('Pod', (-.5, 0, -.44), (.5, 2.15, .44))
-            if kind != 'pod_live' and rnd.random() < .6 and z < 1.5:
+            if kind != 'pod_live' and rnd.random() < .6 and z < 1.5 and not BURIED(m, m.T.translation):
                 m.holds('pod', (-.5, 1., 0), -90)
             if kind == 'pod_live':
                 m.light((0, -.5, .1), 'pod', 4.)

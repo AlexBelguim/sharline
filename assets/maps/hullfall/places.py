@@ -55,7 +55,8 @@ def flight(m, x0, x1, y0, y1, z0, z1, up='PosX', tint=None, rail=0):
         m.bar((a, y, z0+1.), (a+s*(x1-x0), y, z1+1.), .05, .06, tint or 'timber', 'worn')
         for k in (0, .5, 1):
             m.bar((a+s*k*(x1-x0), y, z0+k*(z1-z0)), (a+s*k*(x1-x0), y, z0+k*(z1-z0)+1.), .05, .05, tint or 'timber', 'worn')
-        m.solid_in('Rail', (-hypot(x1-x0, z1-z0)/2, -.04, 0), (hypot(x1-x0, z1-z0)/2, .04, .95), ((x0+x1)/2, y, (z0+z1)/2), V((x1-x0, 0, s*(z1-z0))).normalized(), Y)
+        # square to the slope, so it leans back: kept from standing out past the foot
+        m.solid_in('Rail', (-hypot(x1-x0, z1-z0)/2+.95*(z1-z0)/(x1-x0), -.04, 0), (hypot(x1-x0, z1-z0)/2, .04, .95), ((x0+x1)/2, y, (z0+z1)/2), V((x1-x0, 0, s*(z1-z0))).normalized(), Y)
 
 
 def railing(m, a, e, z, tint='steel'):
@@ -84,7 +85,7 @@ def hall(m, wide, deep, high, rise, kind='tin', tint='tin', roof=('tin', 'tin'),
             c.window(m, a, e, s, z+1.3, z+2.3, g)
         for s, g in doors[i]:
             if g < 1.5:
-                c.door(m, a, e, s, g, 2.1, 'forest', 85, z=z)
+                c.door(m, a, e, s, g, 2.1, 'forest', 100, z=z)
             else:                                                                  # a sliding door, pushed aside
                 with m.at((*a, 0), atan2(e[1]-a[1], e[0]-a[0])*180/pi):
                     m.bar((s-g/2-g*.8, -.12, z+high_door+.1), (s+g/2, -.12, z+high_door+.1), .08, .12, 'steel', 'metal')
@@ -122,7 +123,7 @@ def house(m, wide=9., deep=7., kind='board', tint='bone', roof=('slate', 'shingl
             xs = [1.7, l-1.6] if i == 0 else [l*.33, l*.72] if i % 2 else ([1.6] if lev == 0 else [1.6, l-1.6])
             hs = [(x-.5, x+.5, a_+.9, a_+1.95) for x in xs]
             if i == 0 and (lev == 0 or balcony):
-                hs.append((dx-.5, dx+.5, a_-.01, a_+2.1))
+                hs.append((dx-.6, dx+.6, a_-.01, a_+2.1))
             c.wall(m, a, e, (a_, b_), hs, kind if lev == 0 or kind != 'stone' else 'board', tint if kind != 'stone' else (None if lev == 0 else 'bone'), inside=pick('ply', 'cream2') if i == 0 else 'ply', gable=(lambda s, l=l: top+2.2*(1-abs(s/l*2-1))) if i % 2 and lev else None)
             for x in xs:
                 c.window(m, a, e, x, a_+.9, a_+1.95, 1.)
@@ -130,18 +131,18 @@ def house(m, wide=9., deep=7., kind='board', tint='bone', roof=('slate', 'shingl
                     for s in (-1, 1):
                         if rnd.random() < .8:
                             m.box((x+s*.80-.24, -.09, a_+.85), (x+s*.80+.24, -.04, a_+2.), door_tint, 'worn', .012)
-        c.door(m, cs[0], cs[1], dx, tint=door_tint, ajar=80, z=a_, wide=1.) if lev == 0 or balcony else None
+        c.door(m, cs[0], cs[1], dx, tint=door_tint, ajar=100, z=a_, wide=1.2) if lev == 0 or balcony else None
     for x, y in cs:
         m.box((x-.10, y-.10, z-.1), (x+.10, y+.10, top), 'bone' if tint != 'bone' else door_tint, 'wood', .012)
     # the stair along the back wall, and the upper floor round its well
-    sx0, sx1, sy = x0+.7, x0+4.0, y1-1.25
+    sx0, sx1, sy = x0+1.15, x0+4.45, y1-1.25
     flight(m, sx0, sx1, sy, y1-.2, z, up, 'PosX', None, -1)
     for lo, hi in (((x0+.1, y0+.1), (x1-.1, sy)), ((sx1, sy), (x1-.1, y1-.1)), ((x0+.1, sy), (sx0-.0, y1-.1))):
         c.floor(m, lo[0], hi[0], lo[1], hi[1], up, posts=False)
     railing(m, (sx0, sy), (sx1-.2, sy), up, 'timber')
     # a wall across each floor
     for a_, b_ in ((z, up-.18), (up, top)):
-        c.wall(m, (x0+wide*.45, sy-.2), (x0+wide*.45, y0+.14), (a_, b_), [(1.4, 2.4, a_-.01, a_+2.1)], 'board', 'cream2', .1, 'cream2')
+        c.wall(m, (x0+wide*.45, sy-.2), (x0+wide*.45, y0+.14), (a_, b_), [(1.3, 2.5, a_-.01, a_+2.1)], 'board', 'cream2', .1, 'cream2')
     c.gable_roof(m, x0, x1, y0, y1, top, 2.2, *roof)
     m.block('Hull', (x1-1.6, .6, top+.4), (x1-.9, 1.3, top+3.1), 'stoneb', 'worn', .05), m.block('Hull', (x1-1.7, .5, top+3.0), (x1-.8, 1.4, top+3.15), 'stonea', 'worn', .03)
     c.steps(m, x0+dx, y0-(.0 if not balcony else 0), 1.4, z)
@@ -158,7 +159,7 @@ def house(m, wide=9., deep=7., kind='board', tint='bone', roof=('slate', 'shingl
     lx, rx = x0+wide*.2, x0+wide*.73
     m.light((rx, 0, z+2.4), 'warm', 7.), m.light((lx, 0, up+2.2), 'warm', 6.)
     if use == 'shop':
-        for x in (x0+wide*.45+1., x1-1.2):
+        for x in (x0+1.3, x1-1.2):
             c.shelf(m, x, y0+.55 if x > x1-2 else y0+.55, z, 1.4, 1.9, 180)
         c.shelf(m, x1-.2, .3, z, 2.2, 1.9, -90), c.shelf(m, x1-1.4, y1-.2, z, 2.2, 1.9)
         m.block('Machinery', (rx-1.4, -.1, z), (rx+.4, .5, z+1.05), 'timberc', 'wood', .03), m.box((rx-1.5, -.2, z+1.05), (rx+.5, .6, z+1.1), 'pale', 'wood', .01), m.holds('drawers', (rx-.5, .5, z+.6), 180), m.loose((rx-.9, .2, z+1.12))
@@ -173,6 +174,7 @@ def house(m, wide=9., deep=7., kind='board', tint='bone', roof=('slate', 'shingl
     elif use == 'inn':
         for x, y in ((rx-.6, -1.8), (rx+1.2, .2)):
             c.table(m, x, y, 90, 1.3, z)
+        lx += .45                                                             # clear of the stair's foot
         m.block('Machinery', (lx-1.3, -.6, z), (lx+.9, 0, z+1.1), 'timberb', 'wood', .03), m.box((lx-1.4, -.7, z+1.1), (lx+1., .1, z+1.15), 'timberc', 'wood', .01), c.shelf(m, lx-.2, sy-.35, z, 1.8, 1.9), m.loose((lx, -.3, z+1.17)), m.holds('cabinet', (lx-.2, 0, z+.6), 180)
     else:
         c.table(m, rx, -.6, 0, 1.4, z), c.stove(m, x1-1.25, .95, z, top+2.), c.shelf(m, x1-.2, -2., z, 1.6, 1.8, -90), h.sofa(m, lx, -1.9, 2., 180, 'seat') if z < .1 else None
@@ -208,7 +210,7 @@ def container(m, x, y, yaw=0., tint='orange', open_=True, z=0., home=False):
             c.bunk(m, 1.7, .7, .15, 0, True, pick('cloth1', 'cloth2', 'cloth4')), c.footlocker(m, -.4, .85, .15, 0, pick('olive', 'orange')), c.table(m, -2.2, .7, 0, 1., .15, False), m.loose((-2.2, .7, .94)), m.light((0, 0, 2.2), 'service', 4.)
         else:
             for s in (-1, 1):
-                with m.at((-a, s*e, .1), (-s*(90+rnd.uniform(5, 25)) if s < 0 else -rnd.uniform(5, 25)-90+0) if open_ else (90 if s < 0 else -90)):
+                with m.at((-a, s*e, .1), (180-s*rnd.uniform(5, 25)) if open_ else (90 if s < 0 else -90)):
                     m.block('Bulkhead', (0, -.03, 0), (1.2, .03, hi-.2), tint, 'worn', .015)
                     for q in (.4, .8):
                         m.bar((q, -.05, .05), (q, -.05, hi-.25), .035, .035, 'steel', 'metal')
@@ -348,7 +350,7 @@ def breakers(m):
             m.loose((x, 2.8, .12))
     for i, (x, y, a, t) in enumerate(((26, -22, 90, 'orange'), (29.2, -22, 90, 'teal'), (32.4, -22, 90, 'bone'), (26, -34, 90, 'red'), (32., -32.6, 74, 'olive'))):
         container(m, x, y, a if i < 3 else a, t, i == 4, 0, i < 4)
-    container(m, 27.6, -22, 90, 'plumb', True, 2.6), flight(m, 33.9, 37.6, -21.6, -20.4, 0, 2.6, 'NegX', 'steel', 2)      # one more on top, and a stair to the roofs
+    container(m, 27.6, -19.9, 90, 'plumb', True, 2.6), flight(m, 33.9, 37.6, -21.6, -20.4, 0, 2.6, 'NegX', 'steel', 2)      # one more on top, and a stair to the roofs
     c.fire(m, 29.4, -28.2, True), c.table(m, 27.4, -28.6, 80, 1.8), c.cans(m, 29, -28, 16, 3.4), c.thing(m, 31.6, -27.4, 40, tint='olive')
     with m.at((-26, -23, 0), 0):                                                   # who comes in is weighed
         S.weigh(m, 'flat', 'orange')
@@ -394,11 +396,11 @@ def ring(m, cx, cy):
                 if k in gap:
                     continue
                 a, e = x0+k*bx, x0+(k+1)*bx
-                for lo, hi in ((-half, -.9), (.9, half)) if z > 4 and k == 3 else ((-half, half),):
+                for lo, hi in ((-half, -.9), (.9, half)) if z > 4 and k == 2 else ((-half, half),):
                     m.solid('Deck', (a, lo, z-.22), (e, hi, z)), m.box((a+.02, lo, z-.05), (e-.02, hi, z), 'floor' if 'floor' in C else 'steel', 'deck', .01), m.box((a+.05, lo, z-.22), (e-.05, hi, z-.06), 'plumb', 'metal', .02)
         # up from the ground outside her torn end, then deck by deck through the opened bay
         flight(m, x0-4.4, x0, -1., 1., 0., 3., 'PosX', 'steel', 2)
-        flight(m, x0+4.6, x0+9.0, -.8, .8, 3., 7.4, 'PosX', 'steel', 2)
+        flight(m, x0+3.6, x0+9.0, -.8, .8, 3., 7.4, 'PosX', 'steel', 2)
         for s in (-1, 1):
             for x in (x0+2., -x0-2.):                                              # the blocks she stands on
                 m.block('Machinery', (x-.7, s*3.4-.6, 0), (x+.7, s*3.4+.6, .95), 'timberb', 'wood', .04), m.block('Machinery', (x-.5, s*5.4-.4, 0), (x+.5, s*5.4+.4, 2.0), 'timber', 'wood', .04)
@@ -719,7 +721,7 @@ def quarry(m):
             c.lorry(m, 'tip', 'forest', 3.2, ((1, 0),))
         c.footlocker(m, 1.6, 3.2, .08, 0, 'amber', 'toolbox'), b.cabinet(m, 3.6, 3.2, 0), c.thing(m, 5.2, -.6, 80, tint='steel'), c.shelf(m, 6.3, 2., .08, 2., 1.9, -90, 'shelf', 'plumb'), m.loose((2.6, .4, .12)), m.light((0, 0, 3.8), 'service', 10.)
     with m.at((-38, 14, 0), 20):
-        container(m, 0, 0, 0, 'amber', True), container(m, .6, 2.9, 4, 'teal', False, 0, True)
+        container(m, 0, 0, 0, 'amber', True), container(m, .6, 4.3, 4, 'teal', False, 0, True)
     with m.at((44, -20, 0), 90):
         c.pallet(m, 0, 0), c.pallet(m, 0, 0, .15, 6), c.planks(m, 2.6, 0, 80)
     tank(m, 40., 8., 1.3, 2.6, 'orange', 1.2), c.pole(m, -8., 34., 7.4), c.pole(m, 34., -12., 7.4), b.lamp(m, 14., -14., 250, 2.2), b.lamp(m, -12., -28., 60, 2.2), b.lamp(m, -30., 12., 300, 2.2)
@@ -978,16 +980,17 @@ def listener(m):
         for x in (-1.55, 1.55):
             for y in (-2.55, 2.55):
                 m.block('Scaffold', (x-.05, y-.05, 0), (x+.05, y+.05, 7.1), 'steel', 'metal', .01)
-        for z0_, s in ((0., 1), (3., -1)):
-            m.solid('Stair', (1.75, -2.6, z0_), (2.75, 2.6, z0_+3.), 'PosY' if s > 0 else 'NegY', .2)
+        for z0_, s, x0_ in ((0., 1, 1.75), (3., -1, 2.85)):                         # side by side: headroom all the way up
+            m.solid('Stair', (x0_, -2.6, z0_), (x0_+1., 2.6, z0_+3.), 'PosY' if s > 0 else 'NegY', .2)
             for i in range(12):
                 y = -2.6+(i if s > 0 else 11-i)*5.2/12
-                m.box((1.75, y, z0_+(i+1)*.25-.05), (2.75, y+.45, z0_+(i+1)*.25), 'steel', 'deck', .005)
-            for x in (1.75, 2.75):
+                m.box((x0_, y, z0_+(i+1)*.25-.05), (x0_+1., y+.45, z0_+(i+1)*.25), 'steel', 'deck', .005)
+            for x in (x0_, x0_+1.):
                 m.bar((x, -2.6*s, z0_+.1), (x, 2.6*s, z0_+2.95), .05, .18, 'orange', 'worn')
-        for z in (3., 6.):
-            railing(m, (-1.6, -2.55), (1.6, -2.55), z, 'orange') if z > 4 else None
-            railing(m, (-1.6, 2.55), (1.6, 2.55), z, 'orange') if z < 4 else None
+            z, a, e = z0_+3., min(s*2.6, s*3.7), max(s*2.6, s*3.7)                   # and a landing to turn on
+            m.block('Deck', (-1.6, a, z-.14), (3.85, e, z), 'timberc', 'wood', .01), railing(m, (-1.6, s*3.65), (3.85, s*3.65), z, 'orange'), railing(m, (3.8, a), (3.8, e), z, 'orange')
+            for x in (-1.55, 3.8):
+                m.block('Scaffold', (x-.05, s*3.65-.05, 0), (x+.05, s*3.65+.05, z+1.05), 'steel', 'metal', .01)
         with m.at((-.6, .2, 6.)):
             c.THINGS['repair'](m), m.loose((.9, 1.2, .04))
         for y in (-2.55, 2.55):

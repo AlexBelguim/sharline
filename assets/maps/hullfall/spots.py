@@ -379,7 +379,7 @@ def scaffold(m):
             for y in (-1., 1.):
                 m.tube((x, y, z), (x, y, z+2.1), .045, 'steel', 'metal', 7), m.solid('Rib', (x-.06, y-.06, z), (x+.06, y+.06, z+2.1))
         if lev:
-            hole = (2.6, 3.8) if lev % 2 else (-3.8, -2.6)
+            hole = (.9, 3.2) if lev % 2 else (-3.2, -.9)
             for x0, x1 in ((-4.1, hole[0]), (hole[1], 4.1)):
                 m.solid('Deck', (x0, -1.05, z-.08), (x1, 1.05, z))
                 for i in range(8):
@@ -482,7 +482,7 @@ def graves(m):
 def bunkhouse(m):
     c.trodden(m, 0, -4., 3.6)
     with m.at((0, 1.2, 0)):
-        c.hut(m, 9., 5.4, 2.5, 1.2, .3, 'tin', ('tinr', 'tin'), 'orange', 4.5, ((1.8, 7.2), (2.7,), (2.2, 6.6), ()), door_tint='teal')
+        c.hut(m, 9., 5.4, 2.5, 1.2, .3, 'tin', ('tinr', 'tin'), 'orange', 0., ((1.8, 7.2), (2.7,), (2.2, 6.6), ()), door_tint='teal')
         for i, x in enumerate((-3.4, -1.2, 1.4, 3.4)):
             c.bunk(m, x, 2.0, .3, 0, True, pick('cloth1', 'cloth2', 'cloth4'))
         for x in (-3.2, 3.2):
@@ -521,7 +521,7 @@ def ropeway(m, foot):
     with m.at((1.4, y, z-2.1), 0, 0, 0):
         c.extrude(m, [(-.7, .9), (-.45, 0), (.45, 0), (.7, .9)], -.5, .5, 'orange', 'worn', .03), m.solid('Machinery', (-.6, -.5, 0), (.6, .5, .9)), m.box((-.6, -.42, .88), (.6, .42, .905), 'earthb', 'soft', 0.)
     with m.at((-5., 2.4, 0), 70):
-        c.hut(m, 3., 2.6, 2.2, .8, .2, 'board', ('tinr', 'tin'), None, .9, ((2.2,), (1.3,)), door_tint='red'), c.table(m, .4, .7, 0, 1.2, .2, False), c.footlocker(m, -.8, .8, .2), m.loose((.4, .7, .98))
+        c.hut(m, 3., 2.6, 2.2, .8, .2, 'board', ('tinr', 'tin'), None, -.6, ((2.2,), (1.3,)), door_tint='red'), c.table(m, .4, .7, 0, 1.2, .2, False), c.footlocker(m, -.8, .8, .2), m.loose((.4, .7, .98))
     c.planks(m, 4.8, 2.2, 82, 3.4), c.thing(m, 4.4, -1.8, 30, tint='olive', open_=not foot), c.thing(m, -2.8, 3.4, 10), m.loose((3., .6, .04))
     c.rocks(m, 0, 3.6, 8, 3., .4)
 
@@ -709,7 +709,7 @@ def allotments(m):
                     m.lathe((px, py, .27), [(0, .02), (.2, .09), (.32, 0)], 'moss', 'soft', 6), m.ball((px+.05, py-.06, .33), .055, pick('coral', 'orange'), 'soft', 6)
     for x, a, t in ((-3.4, 4, 'teal'), (.4, -3, 'mint'), (3.9, 6, 'red')):
         with m.at((x, 3.6, 0), a):
-            c.hut(m, 2.6, 2.2, 2.1, .55, .12, 'board', ('tinr', 'tin'), t, .6, ((.7,),), door_tint='bone', ajar=90, bare=.06), c.footlocker(m, -.6, .7, .12, 0, pick('orange', 'olive'), 'toolbox') if x != .4 else c.shelf(m, 0, .94, .12, 1.6, 1.5)
+            c.hut(m, 2.6, 2.2, 2.1, .55, .12, 'board', ('tinr', 'tin'), t, .6, ((.7,),), door_tint='bone', ajar=100, bare=.06), c.footlocker(m, -.6, .7, .12, 0, pick('orange', 'olive'), 'toolbox') if x != .4 else c.shelf(m, 0, .94, .12, 1.6, 1.5)
     m.lathe((4.6, -3.6, 0), [(0, .5), (.9, .52), (.92, .44), (.8, .42, 'ink', 'water'), (.8, 0, 'ink', 'water')], 'tinr', 'worn', 16), m.solid('Machinery', (4.2, -4., 0), (5., -3.2, .9))
     m.loose((-2.4, -2., .04)), m.loose((3.8, -.4, .04))
     m.bar((4.2, .6, 0), (4.2, .6, 1.9), .06, .06, 'timber', 'wood'), m.bar((3.6, .6, 1.5), (4.8, .6, 1.5), .05, .05, 'timber', 'wood'), m.box((3.9, .5, .8), (4.5, .72, 1.55), 'cloth1', 'soft', .06), m.ball((4.2, .6, 1.85), .17, 'card', 'soft', 9)
@@ -1121,7 +1121,7 @@ def mill_bridge(m):
         c.van(m, 'cream', 'orange', side_open=True)
     for x, y in ((-3.4, -3.), (-4.2, -1.8), (15.6, 1.6), (16.4, .3)):
         m.block('Machinery', (x-.32, y-.9, 0), (x+.32, y+.9, .85), 'concrete', 'worn', .08)
-    c.one(m, 'gun', 1.6, -3.4, 10), c.one(m, 'repair', 20.4, -3.3, 180), m.loose((-7.8, 2.6, .04)), m.loose((13.2, -2.9, .04)), c.cans(m, 18.6, 3.3, 3, .4)
+    c.one(m, 'gun', 1.6, -3.4, 190), c.one(m, 'repair', 20.4, -3.3, 180), m.loose((-7.8, 2.6, .04)), m.loose((13.2, -2.9, .04)), c.cans(m, 18.6, 3.3, 3, .4)
     c.board(m, -27, 3.4, 'q_mill', 1.5, .5, 1.5, 90)
 
 
@@ -1464,34 +1464,34 @@ def fire_tower(m):
     n = 4
     for sx in (-1, 1):
         for sy in (-1, 1):
-            m.bar((sx*2.1, sy*2.1, -.2), (sx*1.7, sy*1.7, 10.4), .24, .24, 'timberb', 'wood', r=.02)
+            m.bar((sx*2.45, sy*2.1, -.2), (sx*2.05, sy*1.7, 10.4), .24, .24, 'timberb', 'wood', r=.02)
             for k in range(n):
-                m.solid('Rib', (sx*(2.05-k*.1)-.14, sy*(2.05-k*.1)-.14, k*2.6), (sx*(2.05-k*.1)+.14, sy*(2.05-k*.1)+.14, (k+1)*2.6))
+                m.solid('Rib', (sx*(2.4-k*.1)-.14, sy*(2.05-k*.1)-.14, k*2.6), (sx*(2.4-k*.1)+.14, sy*(2.05-k*.1)+.14, (k+1)*2.6))
     for k in range(n):                                                              # flights zigzag up inside, a landing at each end
         z, s = k*2.6, 1 if k % 2 == 0 else -1
         y = -.62 if k % 2 == 0 else .62
-        m.solid('Stair', (-1.05, y-.5, z), (1.05, y+.5, z+2.6), 'PosX' if s > 0 else 'NegX', .22)
+        m.solid('Stair', (-1.4, y-.5, z), (1.4, y+.5, z+2.6), 'PosX' if s > 0 else 'NegX', .22)
         for i in range(10):
-            x = s*(-1.05+(i+.5)*.21)
-            m.box((x-.13, y-.5, z+(i+1)*.26-.05), (x+.13, y+.5, z+(i+1)*.26), pick(*c.WOODS), 'wood', .006)
+            x = s*(-1.4+(i+.5)*.28)
+            m.box((x-.16, y-.5, z+(i+1)*.26-.05), (x+.16, y+.5, z+(i+1)*.26), pick(*c.WOODS), 'wood', .006)
         for d in (-.52, .52):
-            m.bar((-s*1.05, y+d, z+.1), (s*1.05, y+d, z+2.6), .05, .22, 'timberb', 'wood')
-        c.floor(m, min(s*1.05, s*1.9), max(s*1.05, s*1.9), -1.2, 1.2, z+2.6, way='y', posts=False)
-        m.solid('Rail', (min(s*1.88, s*1.96), -1.2, z+2.6), (max(s*1.88, s*1.96), 1.2, z+3.6))
+            m.bar((-s*1.4, y+d, z+.1), (s*1.4, y+d, z+2.6), .05, .22, 'timberb', 'wood')
+        c.floor(m, min(s*1.4, s*2.25), max(s*1.4, s*2.25), -1.2, 1.2, z+2.6, way='y', posts=False)
+        m.solid('Rail', (min(s*2.23, s*2.31), -1.2, z+2.6), (max(s*2.23, s*2.31), 1.2, z+3.6))
         for q in (.55, 1.):
-            m.bar((s*1.92, -1.2, z+2.6+q), (s*1.92, 1.2, z+2.6+q), .09, .05, 'timber', 'wood')
-        for a, e in (((-2.05+k*.1, -2.05+k*.1), (2.05-k*.1, -2.05+k*.1)), ((-2.05+k*.1, 2.05-k*.1), (2.05-k*.1, 2.05-k*.1)), ((-2.05+k*.1, -2.05+k*.1), (-2.05+k*.1, 2.05-k*.1)), ((2.05-k*.1, -2.05+k*.1), (2.05-k*.1, 2.05-k*.1))):
+            m.bar((s*2.27, -1.2, z+2.6+q), (s*2.27, 1.2, z+2.6+q), .09, .05, 'timber', 'wood')
+        for a, e in (((-2.4+k*.1, -2.05+k*.1), (2.4-k*.1, -2.05+k*.1)), ((-2.4+k*.1, 2.05-k*.1), (2.4-k*.1, 2.05-k*.1)), ((-2.4+k*.1, -2.05+k*.1), (-2.4+k*.1, 2.05-k*.1)), ((2.4-k*.1, -2.05+k*.1), (2.4-k*.1, 2.05-k*.1))):
             if k:
                 m.bar((*a, z), (*e, z), .12, .16, 'timber', 'wood'), m.bar((*a, z), (*e, z+2.5), .09, .06, 'timber', 'wood')
     z = 10.4                                                                         # the cab at the top: open to the stair
-    for lo, hi in (((-2.3, -2.3), (2.3, -1.15)), ((-2.3, 1.15), (2.3, 2.3)), ((-2.3, -1.15), (-1.05, 1.15)), ((1.05, -1.15), (2.3, 1.15)), ((-1.05, -1.15), (1.05, .1))):
+    for lo, hi in (((-2.65, -2.3), (2.65, -1.15)), ((-2.65, 1.15), (2.65, 2.3)), ((-2.65, -1.15), (-1.4, 1.15)), ((1.4, -1.15), (2.65, 1.15)), ((-1.4, -1.15), (1.4, .1))):
         c.floor(m, lo[0], hi[0], lo[1], hi[1], z, posts=False)
-    for a, e in (((-2.2, -2.2), (2.2, -2.2)), ((2.2, -2.2), (2.2, 2.2)), ((2.2, 2.2), (-2.2, 2.2)), ((-2.2, 2.2), (-2.2, -2.2))):
+    for a, e in (((-2.55, -2.2), (2.55, -2.2)), ((2.55, -2.2), (2.55, 2.2)), ((2.55, 2.2), (-2.55, 2.2)), ((-2.55, 2.2), (-2.55, -2.2))):
         c.wall(m, a, e, (z, z+1.), (), 'board', 'forest', .1, 'ply')
         for i in range(5):
             p = V((*a, 0)).lerp(V((*e, 0)), i/4)
             m.bar(p+Z*(z+1.), p+Z*(z+2.3), .10, .10, 'bone', 'wood')
-    c.gable_roof(m, -2.2, 2.2, -2.2, 2.2, z+2.3, 1.1, 'tinr', 'tin', .5), m.lathe((-1.5, -1.5, z), [(0, .3), (.8, .3), (.82, .45), (.86, .45), (.86, 0)], 'timber', 'wood', 16), m.solid('Machinery', (-1.8, -1.8, z), (-1.2, -1.2, z+.86)), m.print('map', (-1.5, -1.5, z+.87), X, Y, .6)
+    c.gable_roof(m, -2.55, 2.55, -2.2, 2.2, z+2.3, 1.1, 'tinr', 'tin', .5), m.lathe((-1.5, -1.5, z), [(0, .3), (.8, .3), (.82, .45), (.86, .45), (.86, 0)], 'timber', 'wood', 16), m.solid('Machinery', (-1.8, -1.8, z), (-1.2, -1.2, z+.86)), m.print('map', (-1.5, -1.5, z+.87), X, Y, .6)
     c.footlocker(m, 1.5, 1.7, z, 0, 'red'), m.loose((-1.3, -1.4, z+.89)), m.loose((1.6, -1.6, z+.04)), m.light((0, 0, z+2.2), 'warm', 7.)
     c.thing(m, 3.4, -1.6, 30, tint='olive'), c.rocks(m, -3.4, 2.6, 7, 1.4, .4), m.loose((-3., -2.4, .04))
 
@@ -1557,7 +1557,7 @@ def hide(m):
         c.floor(m, -2.8, 2.8, -1.3, 1.3, .9)
         z = .9
         c.wall(m, (-2.8, -1.3), (2.8, -1.3), (z, z+2.1), [(4.2, 5.2, z-.01, z+2.)], 'board', 'silver', .1), c.wall(m, (2.8, 1.3), (-2.8, 1.3), (z, z+2.1), [(.5, 5.1, z+1., z+1.4)], 'board', 'silver', .1), c.wall(m, (2.8, -1.3), (2.8, 1.3), (z, z+2.1), [(.6, 2., z+1., z+1.4)], 'board', 'silver', .1), c.wall(m, (-2.8, 1.3), (-2.8, -1.3), (z, z+2.1), (), 'board', 'silver', .1)
-        c.door(m, (-2.8, -1.3), (2.8, -1.3), 4.7, .95, 1.98, 'moss', 80, .1, z), c.shed_roof(m, -2.8, 2.8, -1.3, 1.3, z+2.05, z+2.5, 'moss', 'shingle', .35)
+        c.door(m, (-2.8, -1.3), (2.8, -1.3), 4.7, .95, 1.98, 'moss', 100, .1, z), c.shed_roof(m, -2.8, 2.8, -1.3, 1.3, z+2.05, z+2.5, 'moss', 'shingle', .35)
         m.block('Machinery', (-2.4, .3, z+.4), (2.4, .7, z+.46), 'timber', 'wood', .01), m.box((-2.6, .9, z+.88), (2.6, 1.2, z+.93), 'timber', 'wood', .01)
         for i in range(5):
             m.print('photo', (-1.9+i*.42, -1.19, z+1.5), -X, Z, .32)

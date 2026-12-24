@@ -18,13 +18,22 @@ pub mod data;
 pub mod geom;
 pub mod hulls;
 pub mod kit;
+pub mod land;
 pub mod layout;
+pub mod new_ground;
+pub mod parts;
 pub mod places;
+pub mod power;
 pub mod raid;
+pub mod spots;
 pub mod story;
 pub mod terrain;
 pub mod weather;
 
+#[cfg(test)]
+mod foot;
+#[cfg(test)]
+mod land_loot;
 #[cfg(test)]
 mod loot_spots;
 #[cfg(test)]
@@ -112,4 +121,5 @@ pub static DEF: crate::maps::registry::MapDef = crate::maps::registry::MapDef {
 /// Registers the map with the simulation (again is a no-op).
 pub fn register() {
     crate::maps::registry::register(&DEF);
+    crate::maps::registry::register(&new_ground::DEF);
 }

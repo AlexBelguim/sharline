@@ -16,6 +16,7 @@ from math import cos, pi, sin
 h.BASE = 210.-b.STEP*.75
 h.torn = lambda x, a: False
 b.LETTER, b.LIVE = 'B', .085
+b.BURIED = lambda m, p: p.x > 33. and (m.T.to_3x3() @ Vector((0, -1, 0))).x > .5     # against block C's wall
 STAIR = (2.9, 11.6, 9., 12.)                         # the hole in the deck
 FIRST = 13.3                                       # where the first rolling stack stands
 SEGS = ((5, 12), (7, 11), (6, 7))                     # cells along and rows up, from the nave out to the hull

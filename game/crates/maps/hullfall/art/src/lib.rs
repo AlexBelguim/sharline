@@ -21,10 +21,15 @@ pub mod forest;
 pub mod ground;
 pub mod hull;
 pub mod kit;
+pub mod land;
 pub mod listener;
+pub mod parts;
+pub mod power;
 pub mod ship;
 pub mod sites;
 pub mod smoke;
+pub mod spots;
+pub mod woods;
 
 use crate::capture::states::{CaptureStatesAppExt, MapState, MapStates, StateKey};
 use crate::config::CurrentLevel;
@@ -37,6 +42,7 @@ use std::collections::{BTreeMap, HashMap};
 use vetf_art::AppState;
 use vetf_map_hullfall::geom::Frame;
 use vetf_map_hullfall::kit::Role;
+use vetf_map_hullfall::parts::Part;
 use vetf_map_hullfall::{self as sim, bow};
 
 pub use vetf_map_hullfall::MAP_ID;
@@ -46,12 +52,26 @@ pub struct Art;
 impl Plugin for Art {
     fn build(&self, app: &mut App) {
         // the cel, water and sky materials and the sky's follow system come with Harbour Yard's plugin
-        app.add_systems(OnEnter(AppState::InGame), spawn_hullfall).init_resource::<smoke::Skins>().add_systems(
-            Update,
-            (follow_bow, deadman_cable, (smoke::build, smoke::animate).chain()).run_if(in_state(AppState::InGame)),
-        );
+        app.add_systems(OnEnter(AppState::InGame), (spawn_hullfall, land::enter))
+            .init_resource::<smoke::Skins>()
+            .init_resource::<power::Forced>()
+            .add_systems(Update, (power::find_tubes, power::burn, power::horn).chain().run_if(in_state(AppState::InGame)))
+            .add_systems(
+                Update,
+                (follow_bow, deadman_cable, (smoke::build, smoke::animate).chain(), woods::grow, spots::set_down)
+                    .run_if(in_state(AppState::InGame)),
+            );
         // capture mode (design/systems/CAPTURE_MODE.md): the Bow follows the job's tick by itself; `settle` shows it
         // at rest after that many settles whatever the tick
+        app.add_capture_states(MapStates {
+            map: vetf_map_hullfall::new_ground::MAP_ID,
+            keys: &[StateKey {
+                key: "power",
+                values: &["raid", "off", "on"],
+                about: "the ship's own lamps: as the raid's levers say, all dark, or all burning",
+            }],
+            apply: power::capture_power,
+        });
         app.add_capture_states(MapStates {
             map: MAP_ID,
             keys: &[
@@ -62,8 +82,8 @@ impl Plugin for Art {
                 },
                 StateKey {
                     key: "ship",
-                    values: &["wreck", "whole", "pieces"],
-                    about: "the ship's mock (SHIP.md): the wreck as built, the whole ship in the sky over the map,                             or the shaped pieces as they will lie in place of the built hulls",
+                    values: &["wreck", "whole", "pieces", "hub", "cryo", "cockpit", "tail", "land"],
+                    about: "the ship's mock (SHIP.md): the wreck as built, the whole ship in the sky over the map,                             the shaped pieces as they will lie in place of the built hulls, or a part of the new ship (parts.rs) over the map",
                 },
             ],
             apply: capture_states,
@@ -90,6 +110,16 @@ pub fn whole_ship_frame() -> Frame {
 fn capture_states(world: &mut World, state: &MapState) {
     capture_settle(world, state);
     let ship = state.get("ship").unwrap_or("wreck");
+    match ship {
+        "hub" => [Part::Hub, Part::Storage, Part::SkinHub].into_iter().for_each(|p| parts::show(world, p)),
+        "cockpit" => {
+            [Part::Cockpit, Part::SkinNose, Part::Crew, Part::SkinCrew].into_iter().for_each(|p| parts::show(world, p))
+        }
+        "tail" => [Part::Tail, Part::SkinTail].into_iter().for_each(|p| parts::show(world, p)),
+        "land" => land::show(world),
+        "cryo" => Part::CRYO.into_iter().chain([Part::SkinCryo]).for_each(|p| parts::show(world, p)),
+        _ => {}
+    }
     let show = |on: bool| if on { Visibility::Inherited } else { Visibility::Hidden };
     let mut q = world.query::<(&mut Visibility, &ShipMock)>();
     for (mut v, mock) in q.iter_mut(world) {
@@ -122,8 +152,13 @@ fn capture_settle(world: &mut World, state: &MapState) {
     }
 }
 
-/// Whether this map draws its own art (then its collision brushes are not drawn as boxes).
+/// Whether this map draws its own art (then its collision brushes are not drawn as boxes): the old ground or the new.
 pub fn draws_own_art(name: &str) -> bool {
+    is_old(name) || name == sim::new_ground::MAP_ID
+}
+
+/// The map on its first ground: what is only there (the Bow, the cable, the smoke) asks this.
+fn is_old(name: &str) -> bool {
     name == MAP_ID
 }
 
@@ -279,7 +314,7 @@ fn resample(pts: &[Vec3], n: usize) -> Vec<Vec3> {
 /// each settle it sings: it shivers across its line, the most at mid-span. (The sound waits for the game's map audio.)
 fn deadman_cable(level: Option<Res<CurrentLevel>>, mut spans: Query<(&mut Transform, &CableSpan)>) {
     let Some(level) = level else { return };
-    if !draws_own_art(&level.name) {
+    if !is_old(&level.name) {
         return;
     }
     let Some(f) = bow::frame_of(&level.world.scripted()) else { return };
@@ -321,7 +356,7 @@ fn follow_bow(
     mut pads: Query<(&mut Visibility, &BowPad), Without<BowDoors>>,
 ) {
     let Some(level) = level else { return };
-    if !draws_own_art(&level.name) {
+    if !is_old(&level.name) {
         return;
     }
     let brushes = level.world.scripted();
@@ -346,7 +381,7 @@ fn spawn_hullfall(
     mut materials: ResMut<Assets<CelMaterial>>,
     mut sky_materials: ResMut<Assets<sky::SkyMaterial>>,
 ) {
-    if !draws_own_art(&level.name) {
+    if !is_old(&level.name) {
         return;
     }
     let data = HarbourArtData::load();
